@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Handover walk-through</title>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://n8n.srv1165221.hstgr.cloud; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#14213D">
+<link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;src:url('fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;src:url('fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Caveat';font-style:normal;font-weight:400 700;font-display:swap;src:url('fonts/caveat-latin-ext-wght-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Caveat';font-style:normal;font-weight:400 700;font-display:swap;src:url('fonts/caveat-latin-wght-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  color-scheme:light;
+  --bg:#edf1f9; --surface:#fff; --text:#14213d; --muted:#4e5b7a; --border:#e4e9f3; --border-strong:#9aa6c2;
+  --accent:#2f63e8; --accent-hover:#2350c9; --accent-bg:#eaf0ff; --ok:#0d8556; --ok-bg:#e6f6ef; --danger:#cc353b; --danger-bg:#fdecea; --warn:#a15c00; --warn-bg:#fff4e0;
+  --ink:#0b1f5c; --ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:96px;scroll-padding-top:12px}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;min-height:100vh;min-height:100dvh}
+.wrap{max-width:780px;margin:0 auto;padding:0 16px 24px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.topbar{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#1b3266 0%,#132549 100%);color:#fff;margin:0 0 18px;padding:14px max(16px,calc((100% - 780px)/2 + 16px));padding-top:max(14px,env(safe-area-inset-top));font-size:13px;font-weight:600;letter-spacing:.02em}
+.topbar .mark{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);display:grid;place-items:center}
+.topbar .brand{font-size:16px;font-weight:800;letter-spacing:-.2px}
+.topbar .sep{opacity:.6}
+.topbar .save{margin-left:auto;font-size:12px;font-weight:600;opacity:.85;white-space:nowrap}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 1px 2px rgba(20,40,90,.05)}
+h1{font-size:22px;font-weight:800;letter-spacing:-.3px;line-height:1.2;margin-bottom:6px;text-wrap:balance}
+h2{font-size:16px;font-weight:800;margin-bottom:4px;text-wrap:balance}
+p.sub{color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--accent-bg);color:var(--accent);max-width:100%}
+.chip.done{background:var(--ok-bg);color:var(--ok)}
+.center{text-align:center;padding:48px 20px}
+.spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.tick{width:54px;height:54px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;margin:0 auto 14px;font-size:28px;font-weight:700}
+.warnic{width:54px;height:54px;border-radius:50%;background:var(--danger-bg);color:var(--danger);display:grid;place-items:center;margin:0 auto 14px;font-size:28px;font-weight:700}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface);color:var(--text)}
+textarea{min-height:92px;resize:vertical}
+input[type=text]:focus,input[type=date]:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:13px 20px;min-height:48px;touch-action:manipulation;background:var(--accent);color:#fff;cursor:pointer}
+.btn:hover{background:var(--accent-hover)}
+.btn:focus-visible,.link:focus-visible,.opt input:focus-visible+span,.rh:focus-visible,.nb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border-strong)}
+.btn.ghost:hover{background:var(--bg)}
+.btn.block{width:100%}
+.link{font:inherit;font-size:14px;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;padding:10px 6px;min-height:44px;touch-action:manipulation;border-radius:6px}
+.err{color:var(--danger);font-size:13.5px;margin-top:10px;min-height:20px}
+.note{font-size:12px;color:var(--muted);margin-top:12px}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* stepper */
+.steps{margin:0 0 14px}
+.steps .top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:700;color:var(--muted)}
+.steps .top b{color:var(--text);font-size:14px}
+.steps .track{height:6px;background:var(--border);border-radius:999px;margin-top:8px;overflow:hidden}
+.steps .track i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .3s var(--ease)}
+
+/* option chips (native radios) */
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative;display:block;touch-action:manipulation}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1.5px solid var(--border-strong);border-radius:12px;background:var(--surface);font-weight:700;font-size:14px;color:var(--text);transition:background-color .12s,border-color .12s,color .12s;user-select:none;-webkit-user-select:none}
+.opt input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff}
+.opt.good input:checked+span{background:var(--ok);border-color:var(--ok)}
+.opt.bad input:checked+span{background:var(--danger);border-color:var(--danger)}
+.opt.wide{flex:1 1 150px}
+
+/* rooms */
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.room{border:1px solid var(--border);border-radius:14px;margin-bottom:10px;background:var(--surface);overflow:hidden}
+.rh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:15px 16px;min-height:56px;cursor:pointer;font-weight:800;font-size:14.5px;touch-action:manipulation}
+.rh .chev{transition:transform .15s var(--ease);color:var(--muted);flex:0 0 auto}
+.room.open .rh .chev{transform:rotate(90deg)}
+.rh .meta{margin-left:auto;font-weight:700;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.room.complete .rh .meta{color:var(--ok)}
+.rb{display:none;padding:2px 16px 16px;border-top:1px solid var(--border)}
+.room.open .rb{display:block}
+.rrow{padding:12px 0;border-bottom:1px solid var(--border)}
+.rrow.gap{margin-top:6px;border-top:2px solid var(--border)}
+.rrow .rl{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.rrow .rl .nb{padding:6px 2px;min-height:36px}
+.nb{font:inherit;font-size:13px;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;min-height:36px;touch-action:manipulation;white-space:nowrap}
+.nt{margin-top:8px}
+.rtools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.oth{display:grid;gap:8px;padding-top:12px}
+
+/* defects */
+.def{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)}
+.def .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.def .g2{display:grid;gap:8px}
+.consent{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:14px;cursor:pointer;touch-action:manipulation}
+.consent input{width:24px;height:24px;margin-top:1px;flex:0 0 auto;accent-color:var(--accent)}
+.stmt{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:13.5px;color:var(--muted);margin-top:12px}
+.stmt+.stmt{margin-top:8px}
+
+/* signature */
+.tabs{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:3px;margin:14px 0 10px}
+.tabs button{font:inherit;font-weight:700;font-size:13px;border:0;background:transparent;color:var(--muted);padding:9px 18px;min-height:40px;border-radius:8px;cursor:pointer;touch-action:manipulation}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(18,24,38,.12)}
+.padbox{position:relative;border:1.5px dashed var(--border-strong);border-radius:12px;background:#fff;height:190px;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:contain}
+.padbox canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;cursor:crosshair;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.drawing{overflow:hidden;overscroll-behavior:none}
+.padbox .hint{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#68728a;font-size:13px;pointer-events:none}
+.padbox .line{position:absolute;left:5%;right:5%;bottom:38px;border-bottom:1px solid #d4d9e5;pointer-events:none}
+.typedprev{height:190px;border:1.5px dashed var(--border-strong);border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;margin-top:10px;font-family:'Caveat',cursive;font-weight:600;font-size:56px;color:var(--ink);padding:0 12px;white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.summ{display:grid;gap:6px;font-size:14px}
+.summ div{display:flex;justify-content:space-between;gap:12px}
+.summ span:first-child{color:var(--muted)}
+.summ span:last-child{font-weight:700;text-align:right}
+
+/* bottom bar */
+.bar{position:sticky;bottom:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--border);padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right));margin:0 -16px}
+.bar .in{display:flex;gap:10px;max-width:780px;margin:0 auto}
+.bar .btn.ghost{flex:0 0 auto;min-width:92px}
+.bar .btn:not(.ghost){flex:1 1 auto}
+.compact .sub,.compact .chips{display:none}.compact h1{font-size:17px;margin:0}.compact{padding:12px 16px}
+.steperr{margin:0 2px 8px;min-height:0}
+.warnline{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;margin-top:12px}
+</style>
+</head>
+<body>
+<header class="topbar"><span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="#EAF2FF" stroke-width="1.3"><circle cx="9" cy="9" r="7.5"/><path d="M9 1.5c2.7 2.2 2.7 12.8 0 15M9 1.5c-2.7 2.2-2.7 12.8 0 15M1.8 9h14.4"/></svg></span><span class="brand">Jove</span><span class="sep" aria-hidden="true">&middot;</span><span>Handover walk-through</span><span class="save" id="saveState" role="status" aria-live="polite"></span></header>
+<div class="wrap">
+<main>
+
+<div id="pinview" class="card hidden"><h2>Enter your PIN</h2><p class="sub" style="margin-top:6px">Enter the 6-digit PIN you were given with this link to open the handover form.</p><label class="f" for="pin" style="margin-top:16px">PIN</label><input id="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-describedby="pinerr" placeholder="6 digits"><div class="err" id="pinerr" role="alert"></div><button class="btn block" id="pinbtn" type="button" style="margin-top:6px">Continue</button><p class="note">After 5 wrong tries this link locks and you will need a new one.</p></div>
+<div id="loading" class="card center" role="status" aria-live="polite"><div class="spinner" aria-hidden="true"></div><h2>Opening the handover form&hellip;</h2><p class="sub">This can take a few seconds.</p></div>
+<div id="message" class="card center hidden" role="status" aria-live="polite"></div>
+
+<div id="main" class="hidden">
+  <div class="card" id="head">
+    <h1>Handover walk-through</h1>
+    <p class="sub" id="addr"></p>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="steps" id="steps"><div class="top"><span id="stepNo"></span><b id="stepName"></b></div><div class="track" aria-hidden="true"><i id="stepBar"></i></div></div>
+
+  <section id="s_rooms" class="hidden" aria-labelledby="h_rooms">
+    <div class="card">
+      <h2 id="h_rooms">Walk through each area</h2>
+      <p class="sub">Tap an area, then tick what you see. Use <b>All good</b> to tick every condition at once, then change anything that is not good. Add a description wherever you need one.</p>
+      <div class="tools" style="margin-top:12px"><button type="button" class="btn ghost" id="allGoodAll" style="min-height:44px;padding:9px 14px;font-size:14px">Tick every condition Good</button><span class="note" id="roomsProg" style="margin:0"></span></div>
+    </div>
+    <div id="rooms"></div>
+  </section>
+
+  <section id="s_summary" class="hidden" aria-labelledby="h_summary">
+    <div class="card">
+      <h2 id="h_summary">General observations</h2>
+      <div style="margin-top:14px"><label class="f" id="l_ac">A/C servicing receipt</label><div class="opts" role="radiogroup" aria-labelledby="l_ac" id="o_ac"></div></div>
+      <div style="margin-top:16px"><label class="f" id="l_dc">Dry cleaning receipt</label><div class="opts" role="radiogroup" aria-labelledby="l_dc" id="o_dc"></div></div>
+      <div style="margin-top:16px"><label class="f" id="l_cl">Cleaning</label><div class="opts" role="radiogroup" aria-labelledby="l_cl" id="o_cl"></div></div>
+      <div style="margin-top:16px"><label class="f" for="obs">Comments</label><textarea id="obs" maxlength="900" placeholder="Anything else to record about the premises"></textarea></div>
+    </div>
+  </section>
+
+  <section id="s_form" class="hidden" aria-labelledby="h_form">
+    <div class="card">
+      <h2 id="h_form">Handover form</h2>
+      <p class="sub" id="formIntro"></p>
+      <div style="margin-top:14px"><label class="f" id="l_sat">The tenant is</label><div class="opts" role="radiogroup" aria-labelledby="l_sat" id="o_sat"></div></div>
+      <div class="stmt">Satisfied with the condition of the premises, and that all furniture, fixtures and fittings are intact and in good working order.</div>
+      <label class="consent"><input type="checkbox" id="keys"><span>All the keys of the premises are checked, are in working order and have been given to the Tenant.</span></label>
+      <div class="stmt">Any faults in the appliances must be reported within 4 weeks from today. Beyond 4 weeks the minor repair clause will apply.</div>
+    </div>
+    <div class="card hidden" id="defCard">
+      <h2>What needs fixing</h2>
+      <p class="sub" style="margin-bottom:12px">List each defect and the date the Landlord will fix it by. Up to 13.</p>
+      <div id="defs"></div>
+      <button type="button" class="btn ghost block" id="addDef">Add a defect</button>
+      <p class="note">The Landlord agrees to rectify the above by the dates shown.</p>
+    </div>
+  </section>
+
+  <section id="s_tenant" class="hidden" aria-labelledby="h_tenant"></section>
+  <section id="s_landlord" class="hidden" aria-labelledby="h_landlord"></section>
+
+  <div class="err steperr" id="stepErr" role="alert"></div>
+  <div class="bar"><div class="in"><button type="button" class="btn ghost" id="back">Back</button><button type="button" class="btn" id="next">Next</button></div></div>
+</div>
+</main>
+</div>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="handover-assets.js"></script>
+<script>
+(function () {
+'use strict';
+var BASE = 'https://n8n.srv1165221.hstgr.cloud/webhook';
+var token = (new URLSearchParams(location.search).get('t') || '').trim();
+var $ = function (id) { return document.getElementById(id); };
+var pin = '';
+var cfg = null;
+var ROOMS = [];
+var S = null;
+var STEPS = [{ k: 'rooms', n: 'Areas' }, { k: 'summary', n: 'Observations' }, { k: 'form', n: 'Handover form' }, { k: 'tenant', n: 'Tenant signs' }, { k: 'landlord', n: 'Landlord or rep signs' }];
+var stepIdx = 0;
+var pads = {};
+var AGENT = 'TAN REN JING JOVE (JOVE TAN)';
+
+function show(id) { ['loading', 'message', 'main', 'pinview'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); }); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function message(kind, title, text, retry) {
+  var icon = kind === 'ok' ? '<div class="tick">&#10003;</div>' : kind === 'warn' ? '<div class="warnic">!</div>' : '';
+  $('message').innerHTML = icon + '<h2>' + esc(title) + '</h2><p class="sub" style="margin-top:6px">' + esc(text) + '</p>' + (retry ? '<button class="btn block" id="retryBtn" type="button" style="margin-top:16px">Try again</button>' : '');
+  show('message');
+  if (retry && $('retryBtn')) $('retryBtn').addEventListener('click', function () { show('loading'); load(); });
+}
+function post(body, ms) {
+  var ctl = ('AbortController' in window) ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 45000) : null;
+  body.token = token; body.pin = pin;
+  return fetch(BASE + '/cartus-handover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { if (timer) clearTimeout(timer); return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); },
+      function (e) { if (timer) clearTimeout(timer); throw e; });
+}
+
+/* ---------- rooms (same areas and wording as the PCR the generator makes) ---------- */
+var GD = ['Good', 'Damaged'], GM = ['Good', 'Marked'];
+function surf(fl, wl) { return [['Floor type', fl, 0], ['Condition', GM, 0], ['Wall', wl, 0], ['Condition', GM, 0]]; }
+var FL_MT = ['Marble', 'Tiles', 'Others'], FL_MP = ['Marble', 'Parquet', 'Others'], WL_PW = ['Paint', 'Wallpaper', 'Others'], WL_PT = ['Paint', 'Tiles', 'Others'];
+function g(rows, gi) { return rows.map(function (r) { return [r[0], r[1], gi]; }); }
+function buildRooms(L) {
+  var R = [];
+  function add(key, title, rows, noOth) { R.push({ key: key, title: title, rows: rows, noOth: !!noOth }); }
+  var bal = g([['Walls', GM], ['Floor', GD], ['Doors', GD], ['Windows', GD], ['Lighting', GD]], 0);
+  if (L.masterBalcony) add('mbalc', 'BALCONY - MASTER', bal, true);
+  for (var i = 0; i < (L.balconies || 0); i++) add('balc' + i, i === 0 ? 'BALCONY' : 'BALCONY ' + (i + 1), bal, true);
+  if (L.powder) add('powder', 'POWDER ROOM', [].concat(surf(FL_MT, WL_PT), g([['Sanitary Fixtures', ['Good', 'Marked', 'Others']], ['Condition', GM]], 1), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD]], 2)));
+  add('living', 'LIVING ROOM', [].concat(surf(FL_MT, WL_PW), g([['Door', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Ext)', GD]], 1)));
+  if (L.dining) add('dining', 'DINING ROOM', [].concat(surf(FL_MT, WL_PW), g([['Doors', GD], ['Windows', GD], ['Lighting', GD]], 1)));
+  if (L.hallway) add('hall', 'HALLWAY', [].concat(surf(FL_MP, WL_PW), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD]], 1)));
+  for (var b = 0; b < (L.beds || 0); b++) add('bed' + b, b === 0 ? 'BEDROOM - MASTER' : 'BEDROOM – ' + b, [].concat(surf(FL_MP, WL_PW), g([['Wardrobe', ['Built-in', 'Free-standing', 'Others']], ['Condition', GM]], 1), g([['Doors', GD], ['Windows', GD], ['Lighting', GD]], 2)));
+  for (var c = 0; c < (L.baths || 0); c++) add('bath' + c, c === 0 ? 'BATHROOM - MASTER' : 'BATHROOM – ' + c, [].concat(surf(FL_MT, WL_PT), g([['Sanitary Fixtures', ['Good', 'Marked', 'Others']], ['Condition', GM]], 1), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD]], 2)));
+  add('kitchen', 'KITCHEN', [].concat(surf(FL_MT, WL_PT), g([['Kitchen Cabinets', GM], ['Doors', GD], ['Windows', GD], ['Lighting', GD]], 1)));
+  if (L.serviceBalcony) add('sbalc', 'SERVICE BALCONY', [].concat(surf(FL_MT, WL_PW), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD]], 1)));
+  if (L.helperRoom) add('hroom', 'HELPER ROOM', [].concat(surf(FL_MT, WL_PW), g([['Doors', GD], ['Windows', GD], ['Lighting', GD]], 1)));
+  if (L.helperBath) add('hbath', 'HELPER BATHROOM', [].concat(surf(FL_MT, WL_PT), g([['Sanitary Fixtures', ['Good', 'Marked', 'Others']], ['Condition', GM]], 1), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD]], 2)));
+  if (L.bombShelter) add('bomb', 'BOMB SHELTER', [].concat(surf(FL_MT, WL_PW), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD], ['Cupboards (Ext)', GD]], 1)));
+  if (L.storage) add('store', 'STORAGE ROOM', [].concat(surf(FL_MT, WL_PW), g([['Doors', GD], ['Windows', GD], ['Lighting', GD], ['Cupboards (Int)', GD], ['Cupboards (Ext)', GD]], 1)));
+  return R;
+}
+function titleCase(t) { return t.toLowerCase().replace(/(^|[\s\-–(])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+
+function freshState() {
+  var s = { step: 0, rooms: {}, sum: { ac: '', dc: '', cl: '', obs: '' }, form: { sat: '', keys: false, defects: [] }, signs: { tenant: { name: '', at: '' }, landlord: { name: '', at: '' } }, open: {} };
+  ROOMS.forEach(function (r) { s.rooms[r.key] = { rows: {}, oth: '', othd: '' }; });
+  return s;
+}
+function mergeDraft(d) {
+  if (!d || typeof d !== 'object') return;
+  try {
+    ROOMS.forEach(function (r) {
+      var sr = d.rooms && d.rooms[r.key]; if (!sr) return;
+      var t = S.rooms[r.key];
+      r.rows.forEach(function (row, i) { var v = sr.rows && sr.rows['r' + i]; if (v) t.rows['r' + i] = { v: String(v.v || ''), n: String(v.n || '').slice(0, 160) }; });
+      t.oth = String(sr.oth || '').slice(0, 160); t.othd = String(sr.othd || '').slice(0, 160);
+    });
+    if (d.sum) S.sum = { ac: String(d.sum.ac || ''), dc: String(d.sum.dc || ''), cl: String(d.sum.cl || ''), obs: String(d.sum.obs || '').slice(0, 900) };
+    if (d.form) {
+      S.form.sat = d.form.sat === 'yes' || d.form.sat === 'no' ? d.form.sat : ''; S.form.keys = !!d.form.keys;
+      S.form.defects = (Array.isArray(d.form.defects) ? d.form.defects : []).slice(0, 13).map(function (x) { return { d: String(x.d || '').slice(0, 200), by: String(x.by || '').slice(0, 10) }; });
+    }
+    if (typeof d.step === 'number' && d.step >= 0 && d.step < 3) S.step = d.step;
+  } catch (e) { /* ignore a damaged draft */ }
+}
+
+/* ---------- PIN ---------- */
+function askPin(err) { $('pinerr').textContent = err || ''; $('pin').value = ''; show('pinview'); try { $('pin').focus(); } catch (e) { /* ignore */ } }
+function submitPin() {
+  var v = $('pin').value.replace(/\D/g, '');
+  if (v.length < 6) { $('pinerr').textContent = 'Enter all 6 digits.'; return; }
+  pin = v; $('pinerr').textContent = ''; show('loading'); load();
+}
+$('pinbtn').addEventListener('click', submitPin);
+$('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitPin(); } });
+
+/* ---------- load ---------- */
+function load() {
+  if (token.length < 20) { return message('warn', 'This link is not valid', 'Please use the full link you were sent, or ask for a new one.'); }
+  post({ action: 'load' }).then(function (d) {
+    if (d && d._status >= 500) { throw new Error('HTTP ' + d._status); }
+    if (d && d.locked) { return message('warn', 'Link locked', 'Too many wrong PINs. Please ask for a new link.'); }
+    if (d && d.pinRequired) { askPin(pin ? d.error : ''); return; }
+    if (d && d.state === 'complete') { return message('ok', 'Already signed and saved', 'This handover has already been signed by everyone. Thank you.'); }
+    if (d && d.state === 'expired') { return message('warn', 'This link has expired', 'Please ask for a new handover link.'); }
+    if (d && d.state === 'cancelled') { return message('warn', 'This link was replaced', 'A newer handover link was sent. Please use the latest one, or ask for a new link.'); }
+    if (!d || d.ok === false || d.state !== 'open' || !d.cfg) { return message('warn', 'This link is not valid', (d && d.error) || 'Please ask for a new link.'); }
+    start(d);
+  }).catch(function () {
+    if (!load.retried) { load.retried = true; return setTimeout(load, 2500); }
+    message('warn', 'Could not open the form', 'Please check your connection and try again.', true);
+  });
+}
+
+function start(d) {
+  cfg = d.cfg; cfg.layout = cfg.layout || {};
+  ROOMS = buildRooms(cfg.layout);
+  S = freshState(); mergeDraft(d.draft);
+  S.signs.tenant.name = cfg.tenantName || ''; S.signs.landlord.name = cfg.landlordName || '';
+  stepIdx = S.step || 0;
+  $('addr').textContent = cfg.address || '';
+  $('chips').innerHTML = '<span class="chip">Tenant: ' + esc(cfg.tenantName) + '</span><span class="chip">Landlord: ' + esc(cfg.landlordName) + '</span><span class="chip">' + esc(fmtDate(cfg.handoverDate)) + '</span>';
+  $('formIntro').textContent = 'Handover of the premises and its keys from ' + (cfg.landlordName || 'the Landlord') + ' to ' + (cfg.occupierName || cfg.tenantName || 'the Tenant') + ' on ' + fmtDate(cfg.handoverDate) + '.';
+  renderRooms(); renderSummary(); renderForm(); renderSign('tenant'); renderSign('landlord');
+  show('main'); gotoStep(stepIdx, true);
+}
+
+/* ---------- formatting ---------- */
+function fmtDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(iso || ''); }
+function fmtSGT(iso) {
+  try {
+    var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Singapore', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)), o = {};
+    p.forEach(function (x) { o[x.type] = x.value; });
+    return o.day + '/' + o.month + '/' + o.year + ' ' + (o.hour === '24' ? '00' : o.hour) + ':' + o.minute;
+  } catch (e) { return fmtDate(String(iso).slice(0, 10)); }
+}
+
+/* ---------- autosave (server side only; nothing is kept on this phone) ---------- */
+var saveTimer = null, saving = false, dirty = false;
+function setSave(t) { $('saveState').textContent = t; }
+function draftOut() {
+  return { step: Math.min(stepIdx, 2), rooms: S.rooms, sum: S.sum, form: { sat: S.form.sat, keys: S.form.keys, defects: S.form.defects } };
+}
+function changed() { dirty = true; if (S && stepIdx === 0) { $('next').removeAttribute('data-w'); $('stepErr').textContent = ''; } setSave(''); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1500); }
+function flush() {
+  if (saving || !dirty || !S) return;
+  saving = true; dirty = false; setSave('Saving…');
+  post({ action: 'draft', draft: draftOut() }, 20000).then(function (d) {
+    saving = false;
+    if (d && d.ok !== false && !d.pinRequired && d._status < 400) { setSave(dirty ? '' : 'Saved'); } else { setSave('Not saved'); }
+    if (dirty) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
+  }).catch(function () { saving = false; dirty = true; setSave('Offline'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 8000); });
+}
+window.addEventListener('beforeunload', function (e) { if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', function () { if (document.hidden && dirty) { clearTimeout(saveTimer); flush(); } });
+
+/* ---------- step 1: rooms ---------- */
+function isCond(row) { return row[1][0] === 'Good'; }
+function roomCount(r) { var st = S.rooms[r.key], n = 0; r.rows.forEach(function (row, i) { if ((st.rows['r' + i] || {}).v) n++; }); return n; }
+function roomHtml(r) {
+  var st = S.rooms[r.key], rows = '', prev = -1;
+  r.rows.forEach(function (row, i) {
+    var rk = 'r' + i, v = st.rows[rk] || {}, name = 'rd-' + r.key + '-' + rk;
+    var opts = row[1].map(function (o) {
+      var cls = o === 'Good' ? ' good' : (o === 'Marked' || o === 'Damaged') ? ' bad' : '';
+      return '<label class="opt' + cls + '"><input type="radio" name="' + name + '" value="' + esc(o) + '" data-room="' + r.key + '" data-row="' + rk + '"' + (v.v === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+    }).join('');
+    var open = !!v.n || (v.v && v.v !== 'Good' && isCond(row));
+    rows += '<div class="rrow' + (prev !== -1 && row[2] !== prev ? ' gap' : '') + '" data-rr="' + rk + '"><div class="rl"><span id="' + name + '-l">' + esc(row[0]) + '</span><button type="button" class="nb" data-act="note" data-room="' + r.key + '" data-row="' + rk + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (v.n ? 'Edit description' : 'Add description') + '</button></div><div class="opts" role="radiogroup" aria-labelledby="' + name + '-l">' + opts + '</div>' +
+      '<input type="text" class="nt' + (open ? '' : ' hidden') + '" maxlength="160" placeholder="Describe" aria-label="Describe: ' + esc(row[0]) + ', ' + esc(titleCase(r.title)) + '" value="' + esc(v.n || '') + '" data-room="' + r.key + '" data-row="' + rk + '"></div>';
+    prev = row[2];
+  });
+  if (!r.noOth) rows += '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="Anything else in this area"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '"></div></div>';
+  rows += '<div class="rtools"><button type="button" class="btn" data-act="allgood" data-room="' + r.key + '" style="min-height:44px;padding:9px 16px;font-size:14px">All good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
+  var n = roomCount(r), tot = r.rows.length;
+  return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + '" id="room-' + r.key + '"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + (n === tot ? '&#10003; ' : '') + n + ' / ' + tot + '</span></button><div class="rb">' + rows + '</div></div>';
+}
+function renderRooms() {
+  if (ROOMS.length && !Object.keys(S.open).length) S.open[ROOMS[0].key] = true;
+  $('rooms').innerHTML = ROOMS.map(roomHtml).join('');
+  updateRoomsProgress();
+}
+function updateRoom(key) {
+  var r = ROOMS.filter(function (x) { return x.key === key; })[0], el = $('room-' + key);
+  if (!r || !el) return;
+  var n = roomCount(r), tot = r.rows.length;
+  el.classList.toggle('complete', n === tot);
+  var m = el.querySelector('[data-meta]'); if (m) m.innerHTML = (n === tot ? '&#10003; ' : '') + n + ' / ' + tot;
+  updateRoomsProgress();
+}
+function updateRoomsProgress() {
+  var done = 0, tot = 0, ticked = 0, all = 0;
+  ROOMS.forEach(function (r) { var n = roomCount(r); ticked += n; all += r.rows.length; tot++; if (n === r.rows.length) done++; });
+  $('roomsProg').textContent = done + ' of ' + tot + ' areas fully ticked (' + ticked + ' / ' + all + ' items)';
+}
+function allGood(key) {
+  var r = ROOMS.filter(function (x) { return x.key === key; })[0]; if (!r) return;
+  var st = S.rooms[key];
+  r.rows.forEach(function (row, i) { if (isCond(row) && !(st.rows['r' + i] || {}).v) st.rows['r' + i] = { v: 'Good', n: '' }; });
+}
+$('rooms').addEventListener('click', function (e) {
+  var t = e.target.closest('[data-act]'); var inp = e.target.closest('input[type=radio]');
+  if (inp) return;
+  if (!t) return;
+  var act = t.getAttribute('data-act'), key = t.getAttribute('data-room'), r;
+  if (act === 'toggle') { S.open[key] = !S.open[key]; var rm = $('room-' + key); rm.classList.toggle('open', !!S.open[key]); t.setAttribute('aria-expanded', String(!!S.open[key])); if (S.open[key]) setTimeout(function () { try { rm.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* ignore */ } }, 30); }
+  else if (act === 'allgood') { allGood(key); refreshRoom(key); changed(); }
+  else if (act === 'clear') {
+    if (t.getAttribute('data-c') !== '1') { t.setAttribute('data-c', '1'); t.textContent = 'Tap again to clear'; setTimeout(function () { if (t.isConnected) { t.removeAttribute('data-c'); t.textContent = 'Clear this area'; } }, 4000); return; }
+    S.rooms[key] = { rows: {}, oth: '', othd: '' }; refreshRoom(key); changed();
+  }
+  else if (act === 'note') {
+    var rk = t.getAttribute('data-row'), box = t.parentNode.querySelector('.nt'), open = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !open); t.setAttribute('aria-expanded', String(open)); if (open) box.focus();
+  }
+});
+function refreshRoom(key) {
+  var r = ROOMS.filter(function (x) { return x.key === key; })[0], el = $('room-' + key); if (!r || !el) return;
+  var tmp = document.createElement('div'); tmp.innerHTML = roomHtml(r); el.parentNode.replaceChild(tmp.firstChild, el); updateRoomsProgress();
+}
+/* tapping the chosen option again clears it */
+var wasChecked = null;
+$('rooms').addEventListener('pointerdown', function (e) { var i = e.target.closest('input[type=radio]') || (e.target.closest('label.opt') && e.target.closest('label.opt').querySelector('input')); wasChecked = i && i.checked ? i : null; });
+$('rooms').addEventListener('keydown', function (e) { if (e.key === ' ' && e.target.matches && e.target.matches('input[type=radio]')) wasChecked = e.target.checked ? e.target : null; });
+$('rooms').addEventListener('click', function (e) {
+  var i = e.target.closest('input[type=radio]'); if (!i) return;
+  var key = i.getAttribute('data-room'), rk = i.getAttribute('data-row'), st = S.rooms[key];
+  if (wasChecked === i) { i.checked = false; delete st.rows[rk]; wasChecked = null; }
+  else { var cur = st.rows[rk] || { v: '', n: '' }; cur.v = i.value; st.rows[rk] = cur; }
+  var row = i.closest('.rrow'), v = st.rows[rk];
+  if (v && v.v && v.v !== 'Good') { var box = row.querySelector('.nt'); if (box && (i.value === 'Marked' || i.value === 'Damaged')) { box.classList.remove('hidden'); row.querySelector('.nb').setAttribute('aria-expanded', 'true'); } }
+  updateRoom(key); changed();
+});
+$('rooms').addEventListener('input', function (e) {
+  var t = e.target, key = t.getAttribute('data-room'); if (!key) return;
+  var st = S.rooms[key];
+  if (t.getAttribute('data-oth')) { st[t.getAttribute('data-oth')] = t.value; }
+  else if (t.classList.contains('nt')) { var rk = t.getAttribute('data-row'), cur = st.rows[rk] || { v: '', n: '' }; cur.n = t.value; if (cur.v || cur.n) st.rows[rk] = cur; }
+  changed();
+});
+var confirmT = null;
+$('allGoodAll').addEventListener('click', function () {
+  var b = $('allGoodAll');
+  if (b.getAttribute('data-c') !== '1') { b.setAttribute('data-c', '1'); b.textContent = 'Tap again to confirm'; clearTimeout(confirmT); confirmT = setTimeout(function () { b.removeAttribute('data-c'); b.textContent = 'Tick every condition Good'; }, 4000); return; }
+  clearTimeout(confirmT); b.removeAttribute('data-c'); b.textContent = 'Tick every condition Good';
+  ROOMS.forEach(function (r) { allGood(r.key); });
+  renderRooms(); changed();
+});
+
+/* ---------- step 2: observations ---------- */
+function radios(id, name, list, cur, cb) {
+  $(id).innerHTML = list.map(function (o) {
+    return '<label class="opt wide"><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (cur === o[0] ? ' checked' : '') + '><span>' + esc(o[1]) + '</span></label>';
+  }).join('');
+  var was = null;
+  $(id).addEventListener('pointerdown', function (e) { var i = e.target.closest('input') || (e.target.closest('label') && e.target.closest('label').querySelector('input')); was = i && i.checked ? i : null; });
+  $(id).addEventListener('click', function (e) {
+    var i = e.target.closest('input'); if (!i) return;
+    if (was === i) { i.checked = false; cb(''); was = null; } else { cb(i.value); }
+    changed();
+  });
+}
+function renderSummary() {
+  radios('o_ac', 'ac', [['yes', 'Yes'], ['no', 'No']], S.sum.ac, function (v) { S.sum.ac = v; });
+  radios('o_dc', 'dc', [['yes', 'Yes'], ['no', 'No']], S.sum.dc, function (v) { S.sum.dc = v; });
+  radios('o_cl', 'cl', [['pro', 'Professional cleaning'], ['gen', 'General cleaning']], S.sum.cl, function (v) { S.sum.cl = v; });
+  $('obs').value = S.sum.obs;
+  $('obs').addEventListener('input', function () { S.sum.obs = $('obs').value; changed(); });
+}
+
+/* ---------- step 3: handover form ---------- */
+function defsHtml() {
+  return S.form.defects.map(function (d, i) {
+    return '<div class="def" data-i="' + i + '"><div class="dh"><span>Defect ' + (i + 1) + '</span><button type="button" class="link" data-del="' + i + '" style="padding:4px 6px;min-height:36px">Remove</button></div><div class="g2"><div><label class="f" for="dd' + i + '">Details</label><input type="text" id="dd' + i + '" maxlength="200" data-k="d" data-i="' + i + '" value="' + esc(d.d) + '" placeholder="What needs fixing"></div><div><label class="f" for="db' + i + '">Date to be rectified by</label><input type="date" id="db' + i + '" data-k="by" data-i="' + i + '" value="' + esc(d.by) + '"></div></div></div>';
+  }).join('');
+}
+function renderForm() {
+  radios('o_sat', 'sat', [['yes', 'Satisfied'], ['no', 'Not satisfied']], S.form.sat, function (v) { S.form.sat = v; syncDef(); });
+  $('keys').checked = S.form.keys;
+  $('keys').addEventListener('change', function () { S.form.keys = $('keys').checked; changed(); });
+  $('defs').innerHTML = defsHtml();
+  $('defs').addEventListener('input', function (e) { var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'); if (k && S.form.defects[i]) { S.form.defects[i][k] = t.value; changed(); } });
+  $('defs').addEventListener('click', function (e) { var b = e.target.closest('[data-del]'); if (!b) return; S.form.defects.splice(+b.getAttribute('data-del'), 1); $('defs').innerHTML = defsHtml(); syncDef(); changed(); });
+  $('addDef').addEventListener('click', function () { if (S.form.defects.length >= 13) return; S.form.defects.push({ d: '', by: '' }); $('defs').innerHTML = defsHtml(); syncDef(); changed(); var l = $('defs').querySelectorAll('input[data-k=d]'); if (l.length) l[l.length - 1].focus(); });
+  syncDef();
+}
+function syncDef() {
+  $('defCard').classList.toggle('hidden', S.form.sat !== 'no');
+  if (S.form.sat === 'no' && !S.form.defects.length) { S.form.defects.push({ d: '', by: '' }); $('defs').innerHTML = defsHtml(); }
+  $('addDef').disabled = S.form.defects.length >= 13;
+}
+
+/* ---------- steps 4 and 5: signatures ---------- */
+function renderSign(who) {
+  var isT = who === 'tenant', p = who.charAt(0);
+  var el = $('s_' + who);
+  el.innerHTML = '<div class="card"><h2 id="h_' + who + '">' + (isT ? 'Tenant or occupier signs' : 'Landlord or representative signs') + '</h2>' +
+    '<p class="sub">' + (isT ? 'Hand the phone to the tenant or occupier. By signing you agree with the evaluation of the premises at handover.' : 'Hand the phone to the landlord or their representative. Their name is typed below.') + '</p>' +
+    (isT ? '' : '<div class="summ" id="finalSum" style="margin-top:14px"></div>') +
+    '<div style="margin-top:14px"><label class="f" for="' + p + 'nm">' + (isT ? 'Tenant / occupier name' : 'Landlord / representative name') + '</label><input type="text" id="' + p + 'nm" maxlength="120" autocomplete="off" value="' + esc(S.signs[who].name) + '"></div>' +
+    '<div class="tabs" role="tablist" aria-label="Signature method"><button type="button" role="tab" id="' + p + 'tabDraw" aria-selected="true">Draw</button><button type="button" role="tab" id="' + p + 'tabType" aria-selected="false">Type</button></div>' +
+    '<div id="' + p + 'paneDraw" role="tabpanel"><div class="padbox"><canvas id="' + p + 'pad" role="img" aria-label="Signature drawing area. Use the Type tab to type your name instead."></canvas><div class="line"></div><div class="hint" id="' + p + 'hint">Sign here with your finger or mouse</div></div><div class="row"><button type="button" class="link" id="' + p + 'clear">Clear</button></div></div>' +
+    '<div id="' + p + 'paneType" role="tabpanel" class="hidden"><div class="typedprev" id="' + p + 'typed" aria-live="polite"></div><p class="note">Your typed name is turned into a signature image.</p></div>' +
+    '<label class="consent"><input type="checkbox" id="' + p + 'agree"><span>' + (isT ? 'I / We agree with the above evaluation of the premises upon hand-over.' : 'I agree with the above and will rectify any defects listed by the dates shown.') + '</span></label>' +
+    (isT ? '' : '<div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="preview" style="min-height:44px;padding:9px 16px;font-size:14px">Preview the two PDFs</button></div>') +
+    '<div class="err" id="' + p + 'err" role="alert"></div></div>';
+  pads[who] = makePad(p, who);
+}
+function makePad(p, who) {
+  var cv = $(p + 'pad'), ctx = cv.getContext('2d'), drawing = false, last = null, inked = false, mode = 'draw';
+  function size() {
+    var r = cv.getBoundingClientRect(), dpr = Math.max(1, window.devicePixelRatio || 1);
+    if (!r.width) return;
+    var keep = inked ? cv.toDataURL() : null;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b1f5c'; ctx.lineWidth = 2.6;
+    if (keep) { var im = new Image(); im.onload = function () { ctx.drawImage(im, 0, 0, r.width, r.height); }; im.src = keep; }
+  }
+  function pt(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener('pointerdown', function (e) { drawing = true; document.body.classList.add('drawing'); last = pt(e); cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + .01, last.y + .01); ctx.stroke(); mark(); e.preventDefault(); });
+  cv.addEventListener('pointermove', function (e) { if (!drawing) return; var q = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(q.x, q.y); ctx.stroke(); last = q; e.preventDefault(); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { drawing = false; document.body.classList.remove('drawing'); }); });
+  ['touchstart', 'touchmove', 'touchend'].forEach(function (n) { cv.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function mark() { if (!inked) { inked = true; $(p + 'hint').classList.add('hidden'); upd(); } }
+  $(p + 'clear').addEventListener('click', function () { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore(); inked = false; $(p + 'hint').classList.remove('hidden'); upd(); });
+  function typedPrev() { $(p + 'typed').textContent = $(p + 'nm').value.trim(); upd(); }
+  $(p + 'nm').addEventListener('input', function () { S.signs[who].name = $(p + 'nm').value; typedPrev(); });
+  function setMode(m) {
+    mode = m; $(p + 'tabDraw').setAttribute('aria-selected', String(m === 'draw')); $(p + 'tabType').setAttribute('aria-selected', String(m === 'type'));
+    $(p + 'paneDraw').classList.toggle('hidden', m !== 'draw'); $(p + 'paneType').classList.toggle('hidden', m !== 'type');
+    if (m === 'draw') size(); typedPrev();
+  }
+  $(p + 'tabDraw').addEventListener('click', function () { setMode('draw'); });
+  $(p + 'tabType').addEventListener('click', function () { setMode('type'); });
+  $(p + 'agree').addEventListener('change', upd);
+  function has() { return mode === 'draw' ? inked : !!$(p + 'nm').value.trim(); }
+  function upd() { $(p + 'err').textContent = ''; }
+  function png() { return mode === 'draw' ? trimmed(cv) : trimmed(typedCanvas($(p + 'nm').value.trim())); }
+  window.addEventListener('resize', function () { if (!$('s_' + who).classList.contains('hidden') && mode === 'draw') size(); });
+  typedPrev();
+  return { size: size, has: has, png: png, agreed: function () { return $(p + 'agree').checked; }, mode: function () { return mode; }, name: function () { return $(p + 'nm').value.trim(); } };
+}
+function trimmed(src) {
+  var w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] > 24) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0 || n < 30) return null;
+  var pad = 6, bw = x1 - x0 + 1, bh = y1 - y0 + 1, out = document.createElement('canvas'), scale = Math.min(1, 520 / (bw + pad * 2));
+  out.width = Math.max(1, Math.round((bw + pad * 2) * scale)); out.height = Math.max(1, Math.round((bh + pad * 2) * scale));
+  var o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
+  o.drawImage(src, x0 - pad, y0 - pad, bw + pad * 2, bh + pad * 2, 0, 0, out.width, out.height);
+  return out.toDataURL('image/png');
+}
+function typedCanvas(text) {
+  var c = document.createElement('canvas'), gx = c.getContext('2d'), size = 120;
+  gx.font = '600 ' + size + 'px Caveat, cursive';
+  var w = Math.ceil(gx.measureText(text).width) + 40; c.width = Math.min(Math.max(w, 80), 2400); c.height = size * 1.6;
+  gx = c.getContext('2d'); gx.font = '600 ' + size + 'px Caveat, cursive'; gx.fillStyle = '#0b1f5c'; gx.textBaseline = 'alphabetic'; gx.fillText(text, 20, size * 1.15);
+  return c;
+}
+
+/* ---------- navigation ---------- */
+function unticked() { var n = 0; ROOMS.forEach(function (r) { n += r.rows.length - roomCount(r); }); return n; }
+function gotoStep(i, quiet) {
+  stepIdx = Math.max(0, Math.min(STEPS.length - 1, i)); S.step = stepIdx;
+  STEPS.forEach(function (s, k) { $('s_' + s.k).classList.toggle('hidden', k !== stepIdx); });
+  $('stepNo').textContent = 'Step ' + (stepIdx + 1) + ' of ' + STEPS.length;
+  $('stepName').textContent = STEPS[stepIdx].n;
+  $('stepBar').style.width = ((stepIdx + 1) / STEPS.length * 100) + '%';
+  $('back').classList.toggle('hidden', stepIdx === 0);
+  $('next').textContent = stepIdx === 3 ? 'Next: landlord or rep' : stepIdx === 4 ? 'Sign and save' : 'Next';
+  $('head').classList.toggle('compact', stepIdx > 2);
+  $('stepErr').textContent = ''; $('next').removeAttribute('data-w');
+  if (stepIdx === 3) pads.tenant.size();
+  if (stepIdx === 4) { pads.landlord.size(); fillFinalSummary(); }
+  if (!quiet) { window.scrollTo(0, 0); changed(); }
+}
+function fillFinalSummary() {
+  var n = S.form.defects.filter(function (d) { return d.d.trim(); }).length;
+  $('finalSum').innerHTML = '<div><span>Tenant</span><span>' + esc(S.signs.tenant.name) + ' (signed)</span></div><div><span>Condition</span><span>' + (S.form.sat === 'yes' ? 'Satisfied' : 'Not satisfied, ' + n + ' defect' + (n === 1 ? '' : 's')) + '</span></div>';
+}
+function bad(msg, who) { var p = who.charAt(0); $(p + 'err').textContent = msg; try { $(p + 'err').scrollIntoView({ block: 'center', behavior: 'smooth' }); $(p + (msg.indexOf('name') > -1 ? 'nm' : 'pad')).focus({ preventScroll: true }); } catch (e) { /* ignore */ } return false; }
+function fail(msg, sel) { $('stepErr').textContent = msg; var el = sel && document.querySelector(sel); if (el) { try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ } } return false; }
+function validate(i) {
+  if (i === 1) { return true; }
+  if (i === 2) {
+    if (!S.form.sat) { return fail('Choose satisfied or not satisfied.', '#o_sat input'); }
+    if (!S.form.keys) return fail('Confirm the keys, then continue.', '#keys');
+    if (S.form.sat === 'no' && !S.form.defects.some(function (d) { return d.d.trim(); })) return fail('List at least one defect, or choose satisfied.', '#defs input[data-k=d]');
+  }
+  if (i === 3 || i === 4) {
+    var who = i === 3 ? 'tenant' : 'landlord', pd = pads[who];
+    if (!pd.name()) return bad('Please enter the name.', who);
+    if (!pd.has()) return bad('Please add a signature.', who);
+    if (!pd.agreed()) return bad('Please tick the agreement.', who);
+  }
+  return true;
+}
+$('back').addEventListener('click', function () { gotoStep(stepIdx - 1); });
+$('next').addEventListener('click', function () {
+  if (stepIdx === 0) {
+    var u = unticked();
+    if (u > 0 && $('next').getAttribute('data-w') !== '1') {
+      $('next').setAttribute('data-w', '1'); $('stepErr').textContent = u + ' item' + (u === 1 ? ' is' : 's are') + ' not ticked. Tap Next again to continue anyway.';
+      return;
+    }
+    $('next').removeAttribute('data-w');
+  }
+  if (!validate(stepIdx)) return;
+  if (stepIdx === 3) { if (!prep('tenant')) { return bad('Please add a clearer signature.', 'tenant'); } S.signs.tenant.at = new Date().toISOString(); }
+  if (stepIdx === 4) { return finish(); }
+  gotoStep(stepIdx + 1);
+});
+
+/* ---------- PDFs, laid out like the Cartus templates (logo, frame, tables, wording) ---------- */
+function L1(s) { return String(s == null ? '' : s).replace(/[^\x20-\x7E -ſ–—‘’“”•…]/g, '?'); }
+function Pdf(prefix) {
+  var A = window.HO_ASSETS, J = window.jspdf.jsPDF, doc = new J({ unit: 'pt', format: 'a4', compress: true });
+  [['dv.ttf', A.dv, 'DVC', 'normal'], ['dvb.ttf', A.dvb, 'DVC', 'bold'], ['ls.ttf', A.ls, 'LIB', 'normal'], ['lsb.ttf', A.lsb, 'LIB', 'bold'], ['osb.ttf', A.osb, 'OSB', 'bold']].forEach(function (f) { doc.addFileToVFS(f[0], f[1]); doc.addFont(f[0], f[2], f[3]); });
+  doc.setProperties({ title: prefix }); doc.setTextColor(0);
+  return {
+    doc: doc, A: A, P: { y: 0 },
+    font: function (fam, st, sz) { doc.setFont(fam, st); doc.setFontSize(sz); },
+    text: function (t, x, y, opt) { doc.text(L1(t), x, y, opt); },
+    width: function (t) { return doc.getTextWidth(L1(t)); },
+    wrap: function (t, w) { return doc.splitTextToSize(L1(t), w); },
+    ink: function () { doc.setTextColor(11, 31, 92); },
+    black: function () { doc.setTextColor(0); },
+    line: function (x1, y, x2, lw) { doc.setDrawColor(0); doc.setLineWidth(lw || .6); doc.line(x1, y, x2, y); },
+    under: function (t, x, y, lw) { doc.setDrawColor(0); doc.setLineWidth(lw || .6); doc.line(x, y + 1.6, x + doc.getTextWidth(L1(t)), y + 1.6); },
+    dots: function (x1, x2, y) { doc.setDrawColor(90); doc.setLineWidth(.6); doc.setLineDashPattern([.6, 1.9], 0); doc.line(x1, y, x2, y); doc.setLineDashPattern([], 0); },
+    box: function (x, y, on) { doc.setDrawColor(0); doc.setLineWidth(.5); doc.rect(x, y - 5.8, 6, 6); if (on) { doc.setDrawColor(11, 31, 92); doc.setLineWidth(1.2); doc.lines([[1.8, 2.2], [4.6, -7.2]], x + .9, y - 2.6); } },
+    mark: function (x, y, w, bh) { doc.setDrawColor(11, 31, 92); doc.setLineWidth(.9); doc.ellipse(x + w / 2, y - 3, w / 2 + 2.2, bh || 5, 'S'); },
+    strike: function (x, y, w) { doc.setDrawColor(11, 31, 92); doc.setLineWidth(.9); doc.line(x - 1, y - 3, x + w + 1, y - 3); },
+    img: function (data, x, y, maxW, maxH, fmt) {
+      if (!data) return;
+      try { var pr = doc.getImageProperties(data), r = Math.min(maxW / pr.width, maxH / pr.height), w = pr.width * r, h = pr.height * r; doc.addImage(data, fmt || 'PNG', x + (maxW - w) / 2, y + (maxH - h), w, h); } catch (e) { /* skip an unreadable image */ }
+    }
+  };
+}
+function sigDt(who) { return S.signs[who].at ? fmtSGT(S.signs[who].at) : ''; }
+
+function buildPcr() {
+  var w = Pdf((cfg.prefName || 'Handover') + ' PCR'), d = w.doc, P = w.P, A = w.A, TITLE = 'PROPERTY CONDITION REPORT', pages = 1;
+  function head() {
+    d.setDrawColor(0); d.setLineWidth(.8); d.rect(25, 23, 545, 797);
+    d.setLineWidth(1.8); d.line(25, 820, 570, 820); d.line(570, 23, 570, 820);
+    d.addImage(A.logoPcr, 'PNG', 36, 32, 98, 24.5);
+    w.font('OSB', 'bold', 14); w.text(TITLE, 297, 64, { align: 'center' });
+    var tw = w.width(TITLE); w.line(297 - tw / 2, 64.4, 297 + tw / 2, 1);
+  }
+  function newPage() { d.addPage(); head(); P.y = 104.5; pages++; }
+  function need(h) { if (P.y + h > 768) newPage(); }
+  head();
+  var hdr = [['Property Address:', cfg.address], ['Tenant’s Name:', cfg.tenantName], ['Occupier’s Name:', cfg.occupierName || cfg.tenantName], ['Landlord / Representative Name:', cfg.landlordName], ['Housing Agent Name:', AGENT], ['Date of Handover:', fmtDate(cfg.handoverDate)]];
+  var y = 100;
+  w.font('DVC', 'normal', 9.8);
+  hdr.forEach(function (r) {
+    var vl = w.wrap(r[1], 290), h = Math.max(15.2, vl.length * 11.6 + 3.8);
+    d.setDrawColor(0); d.setLineWidth(.7); d.rect(50.4, y, 493.6, h); d.line(232, y, 232, y + h);
+    w.text(r[0], 66, y + 11.3); vl.forEach(function (ln, i) { w.text(ln, 249, y + 11.3 + i * 11.6); });
+    y += h;
+  });
+  P.y = y + 17;
+  var PITCH = 9.3;
+  ROOMS.forEach(function (r) {
+    var st = S.rooms[r.key];
+    need(PITCH * 5);
+    w.black(); w.font('LIB', 'bold', 8); w.text(r.title, 50, P.y); P.y += 10.3;
+    var prev = -1;
+    r.rows.forEach(function (row, i) {
+      var v = st.rows['r' + i] || {}, note = String(v.n || '').trim();
+      w.font('LIB', 'normal', 8); var nl = note ? w.wrap(note, 138) : [''], gap = (prev !== -1 && row[2] !== prev) ? 8.7 : 0;
+      need(gap + PITCH * nl.length); P.y += gap; prev = row[2];
+      w.black(); w.font('LIB', 'normal', 8); w.text(row[0], 86, P.y);
+      row[1].forEach(function (op, k) { var x = [159.3, 231, 302.5][k]; w.box(x, P.y, v.v === op); w.text(op, x + 9.5, P.y); });
+      w.text('Describe', 374.5, P.y);
+      nl.forEach(function (ln, k) { w.dots(410, 524, P.y + k * PITCH + 1); if (ln) { w.ink(); w.text(ln, 411, P.y + k * PITCH - .4); w.black(); } });
+      P.y += PITCH * nl.length;
+    });
+    if (!r.noOth) {
+      P.y += PITCH * 1.05; need(PITCH * 2);
+      w.font('LIB', 'normal', 8); w.text('Others', 86, P.y); w.dots(112, 344, P.y + 1); w.text('Describe', 374.5, P.y); w.dots(410, 524, P.y + 1);
+      if (st.oth) { w.ink(); w.text(st.oth, 113, P.y - .4, { maxWidth: 229 }); w.black(); }
+      if (st.othd) { w.ink(); w.text(st.othd, 411, P.y - .4, { maxWidth: 130 }); w.black(); }
+    }
+    P.y += r.noOth ? PITCH * 1.05 : PITCH * 2.05;
+  });
+  /* general observations, then the agreement and signature block (kept together) */
+  P.y += 4; need(365);
+  var hb = P.y + 6;
+  w.black(); w.font('DVC', 'bold', 11); w.text('General observations / comments:', 56, hb); w.under('General observations / comments:', 56, hb, .8);
+  function yn(line, a, b, sel, y2) {
+    w.font('DVC', 'normal', 9.9); w.text(line, 56, y2);
+    var pre = line.slice(0, line.indexOf(a)), xa = 56 + w.width(pre), wa = w.width(a), xb = 56 + w.width(line.slice(0, line.lastIndexOf(b))), wb = w.width(b);
+    if (sel === 'a') w.mark(xa, y2, wa); if (sel === 'b') w.mark(xb, y2, wb);
+  }
+  yn('A/C Servicing Receipt – Yes / No', 'Yes', 'No', S.sum.ac === 'yes' ? 'a' : S.sum.ac === 'no' ? 'b' : '', hb + 23.4);
+  yn('Dry Cleaning receipt – Yes / No', 'Yes', 'No', S.sum.dc === 'yes' ? 'a' : S.sum.dc === 'no' ? 'b' : '', hb + 35.6);
+  yn('Professional Cleaning / General Cleaning', 'Professional Cleaning', 'General Cleaning', S.sum.cl === 'pro' ? 'a' : S.sum.cl === 'gen' ? 'b' : '', hb + 47.8);
+  w.font('DVC', 'normal', 9.9);
+  var ol = S.sum.obs.trim() ? w.wrap(S.sum.obs.trim(), 440) : [], n = Math.max(7, ol.length), lastDot = hb + 71.1;
+  for (var k = 0; k < n; k++) { var dy = hb + 71.1 + k * 12.15; lastDot = dy; w.dots(56, 504, dy + 1); if (ol[k]) { w.ink(); w.text(ol[k], 58, dy - .5); w.black(); } }
+  var ab = lastDot + 40.5;
+  w.font('DVC', 'bold', 11); w.text('I / We agree with the above evaluation of the premises upon hand-over:', 92, ab);
+  function sigBlock(who, sl, nl, base) {
+    w.black(); w.font('DVC', 'normal', 9.7);
+    [[sl, 0], [nl, 12.4], ['Date / Time', 24.8]].forEach(function (r) { w.text(r[0], 92, base + r[1]); w.text(':', 236, base + r[1]); w.line(272, base + r[1] + 2.4, 452, .8); });
+    w.img(S.signs[who].png, 276, base + 2.4 - 36, 150, 35);
+    w.ink(); w.font('LIB', 'normal', 8); w.text(S.signs[who].name, 277, base + 12.4 + .9); w.text(sigDt(who), 277, base + 24.8 + .9); w.black();
+  }
+  var tb = ab + 47.7; sigBlock('tenant', 'Tenant / Occupant’s signature', 'Tenant / Occupant’s name', tb);
+  sigBlock('landlord', 'Landlord’s / Rep’s signature', 'Landlord’s / Rep’s name', tb + 24.8 + 47.7);
+  /* footer on every page: page count and the initials box */
+  for (var i = 1; i <= pages; i++) {
+    d.setPage(i); w.black(); w.font('DVC', 'normal', 8.8); w.text('Page ' + i + ' of ' + pages, 50, 781);
+    d.setDrawColor(0); d.setLineWidth(.6); d.rect(350, 777, 94, 28); d.rect(444, 777, 101, 28); d.line(350, 789, 545, 789);
+    w.font('DVC', 'bold', 9.2); w.text('Landlord / Rep', 397, 786, { align: 'center' }); w.text('Tenant / Occupier', 494.5, 786, { align: 'center' });
+    w.img(S.signs.landlord.png, 354, 790, 86, 14); w.img(S.signs.tenant.png, 449, 790, 91, 14);
+  }
+  return d;
+}
+
+function buildHandover() {
+  var w = Pdf((cfg.prefName || 'Handover') + ' Handover Form'), d = w.doc, A = w.A, X = 49.5, T = 'HANDOVER AGREEMENT';
+  d.addImage(A.logoHov, 'JPEG', 438.5, 22.5, 134, 33.7);
+  w.font('LIB', 'bold', 18); w.text(T, 287.2, 74, { align: 'center' });
+  w.font('LIB', 'normal', 10.5); w.text('PROPERTY:', X, 112.2);
+  function val(t, y) { w.font('LIB', 'normal', 12); w.text(t, 144, y); w.under(t, 144, y, .7); w.font('LIB', 'normal', 10.5); }
+  val(cfg.address, 112.2);
+  w.text('This serves to confirm that the handover of the above said premises and its keys', X, 159.2);
+  w.text('from the Landlord,', X, 174.5); val(cfg.landlordName, 174.5);
+  w.text('to the Tenant,', X, 191.7); val(cfg.occupierName || cfg.tenantName, 191.7);
+  w.text('on this date,', X, 207.9); val(fmtDate(cfg.handoverDate), 207.9);
+  var l1 = 'We are satisfied / not satisfied * with the condition of the premises and that all furniture, fixtures and';
+  w.text(l1, X, 246.6);
+  var xs = X + w.width('We are '), ws = w.width('satisfied'), xn = X + w.width('We are satisfied / '), wn = w.width('not satisfied');
+  if (S.form.sat === 'yes') { w.mark(xs, 246.6, ws, 6); w.strike(xn, 246.6, wn); } else if (S.form.sat === 'no') { w.mark(xn, 246.6, wn, 6); w.strike(xs, 246.6, ws); }
+  w.text('fittings are intact and in good working order.', X, 261.9);
+  w.text('All the keys of the above premises are checked, are in working order and have been given to the Tenant.', X, 283.5);
+  var f1 = 'Any faults in the appliances must be reported within 4 weeks from today.';
+  w.text(f1, X, 311.4); w.under(f1, X, 311.4); w.text('Beyond 4 weeks the minor repair', X + w.width(f1 + ' '), 311.4);
+  w.text('clause will apply.', X, 325.8);
+  w.text('If not satisfied, give details', X, 348.3); w.text('Date to be rectified by', 324, 348.3); w.under('Date to be rectified by', 324, 348.3);
+  var defs = S.form.sat === 'no' ? S.form.defects.filter(function (q) { return q.d.trim(); }) : [], used = 0, rules = [];
+  for (var i = 0; i < 13; i++) { var ry = 383.5 + i * 15.3; w.line(X, ry, 539, .8); rules.push(ry); }
+  defs.forEach(function (q, di) {
+    var rem = defs.length - di - 1, avail = Math.max(1, 13 - used - rem); w.font('LIB', 'normal', 9.5);
+    var wl = w.wrap(q.d.trim(), 268); if (wl.length > avail) { wl = wl.slice(0, avail); wl[avail - 1] = wl[avail - 1].replace(/\s*\S{0,2}$/, '') + '…'; }
+    wl.forEach(function (ln, k) { if (used < 13) { w.ink(); w.text(ln, X + 3, rules[used] - 2.8); if (k === 0 && q.by) w.text(fmtDate(q.by), 326, rules[used] - 2.8); w.black(); used++; } });
+  });
+  w.font('LIB', 'normal', 10.5); w.black();
+  w.text('The Landlord agrees to rectify the above by the dates shown.', X, 593.2);
+  w.line(X, 654, 213.4, .7); w.line(324, 654, 464.6, .7);
+  w.img(S.signs.tenant.png, 54, 614, 150, 38); w.img(S.signs.landlord.png, 328, 614, 130, 38);
+  w.text('Signature of Tenant/ Occupier', X, 666); w.text('or Tenant’s Representative', X, 678.6);
+  w.text('Signature of Landlord/ or', 324, 666); w.text('Landlord’s Representative', 324, 678.6);
+  w.ink(); w.font('LIB', 'normal', 8); w.text(S.signs.tenant.name + (sigDt('tenant') ? '   ' + sigDt('tenant') : ''), X, 690); w.text(S.signs.landlord.name + (sigDt('landlord') ? '   ' + sigDt('landlord') : ''), 324, 690); w.black();
+  w.font('LIB', 'bold', 10); w.text('Please fax this form to the Destination Consultant within 12 hours of the handover, then send the original', X, 713.8); w.text('within 5 days.', X, 728.2);
+  w.font('LIB', 'normal', 10.5); w.text('* Delete as appropriate', X, 750.7);
+  w.line(40.5, 780, 536.6, .7);
+  w.font('LIB', 'bold', 7); w.text('Cartus Corporation Pte Ltd', 288, 795, { align: 'center' });
+  w.font('LIB', 'normal', 7); w.text('4 Shenton Way, #09-01/04 SGX Centre 2, Singapore 068807', 288, 806.5, { align: 'center' }); w.text('Tel: (65) 6880 5800. Fax: (65) 6557 0078', 288, 817.5, { align: 'center' });
+  return d;
+}
+function b64(doc) { var s = doc.output('datauristring'); return s.slice(s.indexOf('base64,') + 7); }
+
+/* ---------- preview and submit ---------- */
+function prep(who) {
+  var png = pads[who].png();
+  if (!png) return false;
+  S.signs[who].png = png; S.signs[who].name = pads[who].name(); return true;
+}
+$('s_landlord').addEventListener('click', function (e) {
+  if (!e.target.closest('#preview')) return;
+  var err = $('lerr'); err.textContent = '';
+  if (!S.signs.tenant.png && !prep('tenant')) { /* tenant pad is hidden; prep may fail, preview without it */ }
+  if (pads.landlord.has()) prep('landlord');
+  S.signs.landlord.at = S.signs.landlord.at || new Date().toISOString();
+  try {
+    [buildPcr(), buildHandover()].forEach(function (doc, i) { var url = doc.output('bloburl'); var a = window.open(url, '_blank'); if (!a && i === 0) { err.textContent = 'Your browser blocked the preview. Allow pop-ups for this page and try again.'; } });
+  } catch (x) { err.textContent = 'Could not build the preview.'; }
+  S.signs.landlord.at = '';
+});
+
+function finish() {
+  var btn = $('next'), err = $('lerr'); err.textContent = '';
+  var go = function () {
+    if (!S.signs.tenant.png) { gotoStep(3); $('terr').textContent = 'Please sign again.'; return; }
+    if (!prep('landlord')) { err.textContent = 'Please add a clearer signature.'; return; }
+    S.signs.landlord.at = new Date().toISOString();
+    btn.disabled = true; btn.textContent = 'Saving…'; $('back').disabled = true;
+    var pcr, hov;
+    try { pcr = b64(buildPcr()); hov = b64(buildHandover()); } catch (e) { err.textContent = 'Could not build the PDFs. Please try again.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false; return; }
+    var ans = { rooms: S.rooms, sum: S.sum, form: { sat: S.form.sat, keys: S.form.keys, defects: S.form.defects }, satisfied: S.form.sat };
+    post({ action: 'submit', answers: ans, tenantSignName: S.signs.tenant.name, landlordSignName: S.signs.landlord.name, signedAt: S.signs.landlord.at, pcrPdf: pcr, handoverPdf: hov }, 120000).then(function (d) {
+      dirty = false; clearTimeout(saveTimer);
+      if (d && d.ok && d.state === 'complete') { return message('ok', 'Signed and saved', 'The PCR and the Handover Form are signed and saved. You can close this page.'); }
+      if (d && d.state === 'complete') { return message('ok', 'Already signed and saved', 'This handover has already been signed. Thank you.'); }
+      if (d && d.locked) { return message('warn', 'Link locked', 'Too many wrong PINs. Please ask for a new link.'); }
+      if (d && d.pinRequired) { pin = ''; return askPin('Your PIN was not accepted. Enter it again.'); }
+      if (d && (d.state === 'expired' || d.state === 'cancelled')) { return message('warn', d.state === 'expired' ? 'This link has expired' : 'This link was replaced', 'Please ask for a new handover link.'); }
+      err.textContent = (d && d.error) || 'Something went wrong. Please try again.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false;
+    }).catch(function () { err.textContent = 'Network problem. Please try again. If it was saved, you will be told so.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false; });
+  };
+  if (pads.landlord.mode() === 'type' && document.fonts && document.fonts.load) { document.fonts.load('600 120px Caveat').then(go, go); } else { go(); }
+}
+load();
+window.__ho = { buildPcr: buildPcr, buildHandover: buildHandover, state: function () { return S; }, rooms: function () { return ROOMS; } };
+})();
+</script>
+</body>
+</html>
