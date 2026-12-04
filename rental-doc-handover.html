@@ -21,7 +21,7 @@
   --ink:#0b1f5c; --ease:cubic-bezier(.2,.7,.2,1);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%;scroll-padding-bottom:96px;scroll-padding-top:12px}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:96px;scroll-padding-top:72px}
 body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;min-height:100vh;min-height:100dvh}
 .wrap{max-width:780px;margin:0 auto;padding:0 16px 24px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 .topbar{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#1b3266 0%,#132549 100%);color:#fff;margin:0 0 18px;padding:14px max(16px,calc((100% - 780px)/2 + 16px));padding-top:max(14px,env(safe-area-inset-top));font-size:13px;font-weight:600;letter-spacing:.02em}
@@ -129,9 +129,34 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
 .compact .sub,.compact .chips{display:none}.compact h1{font-size:17px;margin:0}.compact{padding:12px 16px}
 .steperr{margin:0 2px 8px;min-height:0}
 .warnline{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;margin-top:12px}
+
+/* quick picks */
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qc{font:inherit;font-size:13px;font-weight:600;line-height:1.2;color:var(--text);background:var(--surface);border:1.5px solid var(--border-strong);border-radius:999px;padding:8px 12px;min-height:38px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;text-align:left;max-width:100%;transition:background-color .12s var(--ease),border-color .12s var(--ease),color .12s var(--ease)}
+.qc:hover{background:var(--bg)}
+.qc[aria-pressed=true]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.qc[aria-pressed=true]::before{content:"\2713\00a0"}
+.qc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qmsg{flex-basis:100%;font-size:12px;color:var(--warn);min-height:0}
+.qmsg:empty{display:none}
+/* rooms toolbar */
+.rtb{position:sticky;top:0;z-index:4;display:flex;gap:8px;align-items:center;margin:0 -4px 10px;padding:8px 4px;padding-top:max(8px,env(safe-area-inset-top));background:rgba(237,241,249,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.rtb .btn{min-height:44px;padding:9px 14px;font-size:14px;white-space:nowrap}
+.rtb .btn.ghost{flex:0 0 auto}
+.rtb .btn.next{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rhh{margin:0;font-size:inherit}
+.rh .meta{font-variant-numeric:tabular-nums}
+.room.flagged .rh .meta .fl{color:var(--warn)}
+.skip{position:absolute;left:8px;top:-60px;background:var(--surface);color:var(--text);padding:10px 14px;border-radius:10px;font-weight:700;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.skip:focus{top:8px}
+button,label.opt{-webkit-tap-highlight-color:transparent}
+select.qs{width:100%;font:inherit;font-size:16px;padding:11px 12px;min-height:46px;border:1px solid var(--border-strong);border-radius:10px;background-color:var(--surface);color:var(--text);touch-action:manipulation}
+select.qs:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.flagbox{margin-bottom:14px}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the walk-through</a>
 <header class="topbar"><span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="#EAF2FF" stroke-width="1.3"><circle cx="9" cy="9" r="7.5"/><path d="M9 1.5c2.7 2.2 2.7 12.8 0 15M9 1.5c-2.7 2.2-2.7 12.8 0 15M1.8 9h14.4"/></svg></span><span class="brand">Jove</span><span class="sep" aria-hidden="true">&middot;</span><span>Handover walk-through</span><span class="save" id="saveState" role="status" aria-live="polite"></span></header>
 <div class="wrap">
 <main>
@@ -152,8 +177,9 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
     <div class="card">
       <h2 id="h_rooms">Walk through each area</h2>
       <p class="sub">Tap an area, then tick what you see. Use <b>All good</b> to tick every condition at once, then change anything that is not good. Add a description wherever you need one.</p>
-      <div class="tools" style="margin-top:12px"><button type="button" class="btn ghost" id="allGoodAll" style="min-height:44px;padding:9px 14px;font-size:14px">Tick every condition Good</button><span class="note" id="roomsProg" style="margin:0"></span></div>
+      <div class="tools" style="margin-top:12px"><button type="button" class="btn ghost" id="allGoodAll" style="min-height:44px;padding:9px 14px;font-size:14px">Tick every condition Good</button><span class="note" id="roomsProg" style="margin:0" role="status" aria-live="polite"></span></div>
     </div>
+    <div class="rtb" id="rtb"><button type="button" class="btn ghost" id="expAll" aria-pressed="false">Expand all</button><button type="button" class="btn next" id="nextOpen">Next unfinished area</button></div>
     <div id="rooms"></div>
   </section>
 
@@ -163,7 +189,8 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
       <div style="margin-top:14px"><label class="f" id="l_ac">A/C servicing receipt</label><div class="opts" role="radiogroup" aria-labelledby="l_ac" id="o_ac"></div></div>
       <div style="margin-top:16px"><label class="f" id="l_dc">Dry cleaning receipt</label><div class="opts" role="radiogroup" aria-labelledby="l_dc" id="o_dc"></div></div>
       <div style="margin-top:16px"><label class="f" id="l_cl">Cleaning</label><div class="opts" role="radiogroup" aria-labelledby="l_cl" id="o_cl"></div></div>
-      <div style="margin-top:16px"><label class="f" for="obs">Comments</label><textarea id="obs" maxlength="900" placeholder="Anything else to record about the premises"></textarea></div>
+      <div style="margin-top:16px"><label class="f" for="obs">Comments</label><textarea id="obs" name="comments" autocomplete="off" maxlength="900" placeholder="e.g. no professional cleaning done…"></textarea><div class="qk" role="group" aria-label="Quick comments" id="obsQ" data-for="obs"></div></div>
+      <datalist id="dl-oth"></datalist><datalist id="dl-othd"></datalist>
     </div>
   </section>
 
@@ -179,6 +206,7 @@ body.drawing{overflow:hidden;overscroll-behavior:none}
     <div class="card hidden" id="defCard">
       <h2>What needs fixing</h2>
       <p class="sub" style="margin-bottom:12px">List each defect and the date the Landlord will fix it by. Up to 13.</p>
+      <div id="flagBox" class="flagbox hidden"><label class="f">Flagged in the PCR (tap to add or remove)</label><div class="qk" id="flagQ" role="group" aria-label="Items flagged in the PCR"></div></div>
       <div id="defs"></div>
       <button type="button" class="btn ghost block" id="addDef">Add a defect</button>
       <p class="note">The Landlord agrees to rectify the above by the dates shown.</p>
@@ -348,9 +376,71 @@ function flush() {
 window.addEventListener('beforeunload', function (e) { if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', function () { if (document.hidden && dirty) { clearTimeout(saveTimer); flush(); } });
 
+/* ---------- quick descriptions: wording taken from past handover reports (scanned PCRs), grouped by item ---------- */
+var AP = 'As per photo';
+var REM = {
+  'floor type': ['Limestone', 'Homogeneous tiles', 'Ceramic tiles', 'Vinyl', 'Laminate', 'Engineered wood', 'Solid wood', 'Cement screed'],
+  'floor type condition': ['Marks on the floor', 'Few scratches', 'Stains', 'Sticky stains and marks', 'Cracked tile', 'Chipped tile', 'Hollow tile', 'Lack of coating at the entrance', 'Natural marble marks and holes', 'Paint marks', AP],
+  'wall': ['Feature wall', 'Wallpaper', 'Tiles', 'Skim coat'],
+  'wall condition': ['Various marks on the wall', 'Few scratches', 'Paint cracks', 'Wall cracks', 'Paint peeling', 'Stains', 'Water stains', 'Mould spots', 'Scuff marks', 'Nail holes', AP],
+  'doors': ['Scratches on the door', 'A few marks on the door and frame', 'Hard to close', 'Door touching the floor', 'Digital lock not working', 'Handle loose', 'Handle broken', 'Marks on the glass part', 'Rubber seal coming apart', 'Sliding door cannot close', AP],
+  'windows': ['Marks on the glass', 'Stains on the plastic parts', 'Handle loose', 'Handle damaged', 'Stiff to open', 'Net torn', 'Rubber seal worn', 'Damaged curtain', 'Cracked glass', AP],
+  'lighting': ['Light not working', 'Light replaced', 'Fitting loose', 'Flickering', 'Cover missing', 'Switch loose', AP],
+  'cupboards (int)': ['Stains on the inside wall', 'Scratches on the door', 'Hinge loose', 'Handle loose', 'Shelf damaged', 'Laminate peeling', 'Marks on the mirror', 'Water damage', AP],
+  'wardrobe': ['Laminate', 'Wood', 'Mirror doors', 'Sliding doors'],
+  'wardrobe condition': ['Marks on the door and inside wall', 'Scratches on the door', 'Hinge loose', 'Laminate peeling', 'Drawer stiff', 'Mirror marked', 'Stains inside', AP],
+  'sanitary fixtures condition': ['Stains and rust on the shower', 'Rust and stains on the toilet bowl', 'Toilet bowl not well fixed', 'Limescale', 'Chipped basin', 'Leaking tap', 'Leak from the pipe near the toilet', 'Slow drain', 'Mould at the silicone', 'Shower screen marked', AP],
+  'kitchen cabinets': ['Some scratches on the wooden furniture', 'Laminate peeling', 'Scratches on the counter top', 'Crack in the top slab', 'Hinge loose', 'Water damage under the sink', 'Marks on the sink', 'Stains', AP]
+};
+REM['floor'] = REM['floor type condition']; REM['walls'] = REM['wall condition']; REM['door'] = REM['doors']; REM['cupboards (ext)'] = REM['cupboards (int)']; REM['sanitary fixtures'] = REM['sanitary fixtures condition'];
+var REM_GEN = ['Scratches', 'Marks', 'Stains', 'Cracks', 'Not working', 'Loose', 'Broken', 'Replaced', AP];
+var REM_OTHERS = ['Air-con system', 'Curtain rails', 'Curtains', 'Blinds', 'TV console', 'Fridge', 'Oven, hood and hob', 'Washing machine', 'Dryer', 'Water heater', 'Wood bench', 'Shoe cabinet', 'Mirror', 'Shower screen', 'Digital lock and intercom'];
+var REM_OBS = ['No professional cleaning done', 'Professional cleaning done, receipt received', 'Curtains dry-cleaned, receipt received', 'A/C servicing receipt to follow', 'Pre-existing marks as per photos', 'Meter readings recorded', 'Smoke smell in the unit', 'Fridge smelling'];
+var REM_DEF = ['Unit needs another round of deep cleaning', 'Replace door bell', 'Remove microwave and other loose items', 'Fix the stove burner', 'Install kitchen sink plug', 'Water pressure is weak in the bathroom', 'Tap needs a faucet aerator', 'Replace cracked tile', 'Repaint marked wall', 'Fix wall cracks', 'Repair door that cannot close', 'Replace broken door or cabinet handle', 'Repair loose hinge', 'Replace faulty light', 'Fix leaking tap or pipe', 'Fix toilet bowl', 'Service the air-con', 'Clean mould around the air-con', 'Replace damaged curtain'];
+var REM_BY = [['In 1 week', 7], ['In 2 weeks', 14], ['In 1 month', 30]];
+function remFor(r, i) {
+  var lab = r.rows[i][0].toLowerCase(), prev = i > 0 ? r.rows[i - 1][0].toLowerCase() : '';
+  return REM[lab === 'condition' ? prev + ' condition' : lab] || REM_GEN;
+}
+var SEP = '; ';
+function toks(v) { return String(v || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }
+function tokIdx(list, t) { var k = t.toLowerCase(); for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === k) return i; return -1; }
+function chipsHtml(list, val) {
+  var cur = toks(val);
+  return list.map(function (t) { return '<button type="button" class="qc" data-t="' + esc(t) + '" aria-pressed="' + (tokIdx(cur, t) > -1 ? 'true' : 'false') + '">' + esc(t) + '</button>'; }).join('') + '<span class="qmsg" role="status" aria-live="polite"></span>';
+}
+/* tap a chip to add its words to the field, tap again to take them out */
+function applyChip(field, text) {
+  var list = toks(field.value), i = tokIdx(list, text), max = +field.getAttribute('maxlength') || 160;
+  if (i > -1) list.splice(i, 1); else { if (list.concat(text).join(SEP).length > max) return false; list.push(text); }
+  field.value = list.join(SEP);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}
+function qkSync(box, field) {
+  var cur = toks(field.value);
+  box.querySelectorAll('.qc').forEach(function (b) { b.setAttribute('aria-pressed', tokIdx(cur, b.getAttribute('data-t')) > -1 ? 'true' : 'false'); });
+}
+function qkFor(box) {
+  var f = box.getAttribute('data-for');
+  if (f) return $(f);
+  var row = box.closest('.rrow'); if (row) return row.querySelector('.nt');
+  var d = box.closest('.def'); return d ? d.querySelector('input[data-k=d]') : null;
+}
+document.addEventListener('click', function (e) {
+  var c = e.target.closest('.qc'); if (!c || c.hasAttribute('data-f')) return;
+  var box = c.closest('.qk'); if (!box) return; var field = qkFor(box); if (!field) return;
+  var msg = box.querySelector('.qmsg');
+  if (!applyChip(field, c.getAttribute('data-t'))) { if (msg) { msg.textContent = 'That would go over the ' + field.getAttribute('maxlength') + ' character limit. Shorten the text first.'; setTimeout(function () { if (msg.isConnected) msg.textContent = ''; }, 3500); } return; }
+  if (msg) msg.textContent = '';
+  qkSync(box, field);
+});
+
 /* ---------- step 1: rooms ---------- */
 function isCond(row) { return row[1][0] === 'Good'; }
 function roomCount(r) { var st = S.rooms[r.key], n = 0; r.rows.forEach(function (row, i) { if ((st.rows['r' + i] || {}).v) n++; }); return n; }
+function roomFlags(r) { var st = S.rooms[r.key], n = 0; r.rows.forEach(function (row, i) { var v = (st.rows['r' + i] || {}).v; if (v === 'Marked' || v === 'Damaged') n++; }); return n; }
+function metaHtml(r) { var n = roomCount(r), tot = r.rows.length, f = roomFlags(r); return (n === tot ? '&#10003; ' : '') + n + ' / ' + tot + (f ? ' <span class="fl">&middot; ' + f + ' flagged</span>' : ''); }
 function roomHtml(r) {
   var st = S.rooms[r.key], rows = '', prev = -1;
   r.rows.forEach(function (row, i) {
@@ -359,15 +449,16 @@ function roomHtml(r) {
       var cls = o === 'Good' ? ' good' : (o === 'Marked' || o === 'Damaged') ? ' bad' : '';
       return '<label class="opt' + cls + '"><input type="radio" name="' + name + '" value="' + esc(o) + '" data-room="' + r.key + '" data-row="' + rk + '"' + (v.v === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
     }).join('');
-    var open = !!v.n || (v.v && v.v !== 'Good' && isCond(row));
+    var open = !!v.n || (v.v && v.v !== 'Good' && (isCond(row) || v.v === 'Others'));
     rows += '<div class="rrow' + (prev !== -1 && row[2] !== prev ? ' gap' : '') + '" data-rr="' + rk + '"><div class="rl"><span id="' + name + '-l">' + esc(row[0]) + '</span><button type="button" class="nb" data-act="note" data-room="' + r.key + '" data-row="' + rk + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (v.n ? 'Edit description' : 'Add description') + '</button></div><div class="opts" role="radiogroup" aria-labelledby="' + name + '-l">' + opts + '</div>' +
-      '<input type="text" class="nt' + (open ? '' : ' hidden') + '" maxlength="160" placeholder="Describe" aria-label="Describe: ' + esc(row[0]) + ', ' + esc(titleCase(r.title)) + '" value="' + esc(v.n || '') + '" data-room="' + r.key + '" data-row="' + rk + '"></div>';
+      '<input type="text" class="nt' + (open ? '' : ' hidden') + '" name="note-' + r.key + '-' + rk + '" autocomplete="off" maxlength="160" placeholder="e.g. few scratches near the door…" aria-label="Describe: ' + esc(row[0]) + ', ' + esc(titleCase(r.title)) + '" value="' + esc(v.n || '') + '" data-room="' + r.key + '" data-row="' + rk + '">' +
+      '<div class="qk' + (open ? '' : ' hidden') + '" role="group" aria-label="Quick descriptions: ' + esc(row[0]) + '" data-qk data-ri="' + i + '">' + (open ? chipsHtml(remFor(r, i), v.n) : '') + '</div></div>';
     prev = row[2];
   });
-  if (!r.noOth) rows += '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="Anything else in this area"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '"></div></div>';
+  if (!r.noOth) rows += '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="e.g. curtain rails…" list="dl-oth" name="oth-' + r.key + '" autocomplete="off"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '" list="dl-othd" name="othd-' + r.key + '" autocomplete="off" placeholder="e.g. a few scratches…"></div></div>';
   rows += '<div class="rtools"><button type="button" class="btn" data-act="allgood" data-room="' + r.key + '" style="min-height:44px;padding:9px 16px;font-size:14px">All good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
   var n = roomCount(r), tot = r.rows.length;
-  return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + '" id="room-' + r.key + '"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + (n === tot ? '&#10003; ' : '') + n + ' / ' + tot + '</span></button><div class="rb">' + rows + '</div></div>';
+  return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + (roomFlags(r) ? ' flagged' : '') + '" id="room-' + r.key + '"><h3 class="rhh"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + metaHtml(r) + '</span></button></h3><div class="rb">' + rows + '</div></div>';
 }
 function renderRooms() {
   if (ROOMS.length && !Object.keys(S.open).length) S.open[ROOMS[0].key] = true;
@@ -378,14 +469,15 @@ function updateRoom(key) {
   var r = ROOMS.filter(function (x) { return x.key === key; })[0], el = $('room-' + key);
   if (!r || !el) return;
   var n = roomCount(r), tot = r.rows.length;
-  el.classList.toggle('complete', n === tot);
-  var m = el.querySelector('[data-meta]'); if (m) m.innerHTML = (n === tot ? '&#10003; ' : '') + n + ' / ' + tot;
+  el.classList.toggle('complete', n === tot); el.classList.toggle('flagged', roomFlags(r) > 0);
+  var m = el.querySelector('[data-meta]'); if (m) m.innerHTML = metaHtml(r);
   updateRoomsProgress();
 }
 function updateRoomsProgress() {
   var done = 0, tot = 0, ticked = 0, all = 0;
   ROOMS.forEach(function (r) { var n = roomCount(r); ticked += n; all += r.rows.length; tot++; if (n === r.rows.length) done++; });
   $('roomsProg').textContent = done + ' of ' + tot + ' areas fully ticked (' + ticked + ' / ' + all + ' items)';
+  if ($('expAll')) syncToolbar();
 }
 function allGood(key) {
   var r = ROOMS.filter(function (x) { return x.key === key; })[0]; if (!r) return;
@@ -397,7 +489,7 @@ $('rooms').addEventListener('click', function (e) {
   if (inp) return;
   if (!t) return;
   var act = t.getAttribute('data-act'), key = t.getAttribute('data-room'), r;
-  if (act === 'toggle') { S.open[key] = !S.open[key]; var rm = $('room-' + key); rm.classList.toggle('open', !!S.open[key]); t.setAttribute('aria-expanded', String(!!S.open[key])); if (S.open[key]) setTimeout(function () { try { rm.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* ignore */ } }, 30); }
+  if (act === 'toggle') { setRoomOpen(key, !S.open[key]); var rm = $('room-' + key); syncToolbar(); if (S.open[key]) setTimeout(function () { try { rm.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* ignore */ } }, 30); }
   else if (act === 'allgood') { allGood(key); refreshRoom(key); changed(); }
   else if (act === 'clear') {
     if (t.getAttribute('data-c') !== '1') { t.setAttribute('data-c', '1'); t.textContent = 'Tap again to clear'; setTimeout(function () { if (t.isConnected) { t.removeAttribute('data-c'); t.textContent = 'Clear this area'; } }, 4000); return; }
@@ -405,9 +497,14 @@ $('rooms').addEventListener('click', function (e) {
   }
   else if (act === 'note') {
     var rk = t.getAttribute('data-row'), rowEl = t.closest('.rrow'), box = rowEl && rowEl.querySelector('.nt'); if (!box) return; var open = box.classList.contains('hidden');
-    box.classList.toggle('hidden', !open); t.setAttribute('aria-expanded', String(open)); if (open) box.focus();
+    showNote(rowEl, key, open); if (open) box.focus();
   }
 });
+function showNote(rowEl, key, show) {
+  var box = rowEl.querySelector('.nt'), qk = rowEl.querySelector('.qk'), btn = rowEl.querySelector('.nb'), r = ROOMS.filter(function (x) { return x.key === key; })[0];
+  box.classList.toggle('hidden', !show); qk.classList.toggle('hidden', !show); btn.setAttribute('aria-expanded', String(show));
+  if (show && r && !qk.firstChild) qk.innerHTML = chipsHtml(remFor(r, +qk.getAttribute('data-ri')), box.value);
+}
 function refreshRoom(key) {
   var r = ROOMS.filter(function (x) { return x.key === key; })[0], el = $('room-' + key); if (!r || !el) return;
   var tmp = document.createElement('div'); tmp.innerHTML = roomHtml(r); el.parentNode.replaceChild(tmp.firstChild, el); updateRoomsProgress();
@@ -422,15 +519,37 @@ $('rooms').addEventListener('click', function (e) {
   if (wasChecked === i) { i.checked = false; delete st.rows[rk]; wasChecked = null; }
   else { var cur = st.rows[rk] || { v: '', n: '' }; cur.v = i.value; st.rows[rk] = cur; }
   var row = i.closest('.rrow'), v = st.rows[rk];
-  if (v && v.v && v.v !== 'Good') { var box = row.querySelector('.nt'); if (box && (i.value === 'Marked' || i.value === 'Damaged')) { box.classList.remove('hidden'); row.querySelector('.nb').setAttribute('aria-expanded', 'true'); } }
+  if (v && v.v && (i.value === 'Marked' || i.value === 'Damaged' || i.value === 'Others')) showNote(row, key, true);
   updateRoom(key); changed();
 });
 $('rooms').addEventListener('input', function (e) {
   var t = e.target, key = t.getAttribute('data-room'); if (!key) return;
   var st = S.rooms[key];
   if (t.getAttribute('data-oth')) { st[t.getAttribute('data-oth')] = t.value; }
-  else if (t.classList.contains('nt')) { var rk = t.getAttribute('data-row'), cur = st.rows[rk] || { v: '', n: '' }; cur.n = t.value; if (cur.v || cur.n) st.rows[rk] = cur; }
+  else if (t.classList.contains('nt')) { var rk = t.getAttribute('data-row'), cur = st.rows[rk] || { v: '', n: '' }; cur.n = t.value; if (cur.v || cur.n) st.rows[rk] = cur; var qb = t.closest('.rrow').querySelector('.qk'); if (qb) qkSync(qb, t); var nbb = t.closest('.rrow').querySelector('.nb'); if (nbb) nbb.textContent = t.value ? 'Edit description' : 'Add description'; }
   changed();
+});
+function setRoomOpen(key, open) {
+  S.open[key] = !!open; var rm = $('room-' + key); if (!rm) return;
+  rm.classList.toggle('open', !!open); var h = rm.querySelector('.rh'); if (h) h.setAttribute('aria-expanded', String(!!open));
+}
+function syncToolbar() {
+  var all = ROOMS.length && ROOMS.every(function (r) { return S.open[r.key]; }), b = $('expAll');
+  b.textContent = all ? 'Collapse all' : 'Expand all'; b.setAttribute('aria-pressed', String(!!all));
+  var left = ROOMS.filter(function (r) { return roomCount(r) < r.rows.length; }).length, nx = $('nextOpen');
+  nx.textContent = left ? 'Next unfinished area (' + left + ' left)' : 'All areas ticked';
+  nx.disabled = !left;
+}
+$('expAll').addEventListener('click', function () {
+  var all = ROOMS.every(function (r) { return S.open[r.key]; });
+  ROOMS.forEach(function (r) { setRoomOpen(r.key, !all); });
+  syncToolbar();
+  if (all) { try { $('rtb').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ } }
+});
+$('nextOpen').addEventListener('click', function () {
+  var r = ROOMS.filter(function (x) { return roomCount(x) < x.rows.length; })[0]; if (!r) return;
+  setRoomOpen(r.key, true); syncToolbar();
+  var rm = $('room-' + r.key); setTimeout(function () { try { rm.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ } }, 30);
 });
 var confirmT = null;
 $('allGoodAll').addEventListener('click', function () {
@@ -459,13 +578,16 @@ function renderSummary() {
   radios('o_dc', 'dc', [['yes', 'Yes'], ['no', 'No']], S.sum.dc, function (v) { S.sum.dc = v; });
   radios('o_cl', 'cl', [['pro', 'Professional cleaning'], ['gen', 'General cleaning']], S.sum.cl, function (v) { S.sum.cl = v; });
   $('obs').value = S.sum.obs;
-  $('obs').addEventListener('input', function () { S.sum.obs = $('obs').value; changed(); });
+  $('obsQ').innerHTML = chipsHtml(REM_OBS, S.sum.obs);
+  $('obs').addEventListener('input', function () { S.sum.obs = $('obs').value; qkSync($('obsQ'), $('obs')); changed(); });
+  $('dl-oth').innerHTML = REM_OTHERS.map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('');
+  $('dl-othd').innerHTML = REM_GEN.map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('');
 }
 
 /* ---------- step 3: handover form ---------- */
 function defsHtml() {
   return S.form.defects.map(function (d, i) {
-    return '<div class="def" data-i="' + i + '"><div class="dh"><span>Defect ' + (i + 1) + '</span><button type="button" class="link" data-del="' + i + '" style="padding:4px 6px;min-height:36px">Remove</button></div><div class="g2"><div><label class="f" for="dd' + i + '">Details</label><input type="text" id="dd' + i + '" maxlength="200" data-k="d" data-i="' + i + '" value="' + esc(d.d) + '" placeholder="What needs fixing"></div><div><label class="f" for="db' + i + '">Date to be rectified by</label><input type="date" id="db' + i + '" data-k="by" data-i="' + i + '" value="' + esc(d.by) + '"></div></div></div>';
+    return '<div class="def" data-i="' + i + '"><div class="dh"><span>Defect ' + (i + 1) + '</span><button type="button" class="link" data-del="' + i + '" style="padding:4px 6px;min-height:36px">Remove</button></div><div class="g2"><div><label class="f" for="dd' + i + '">Details</label><input type="text" id="dd' + i + '" maxlength="200" data-k="d" data-i="' + i + '" value="' + esc(d.d) + '" name="defect-' + i + '" autocomplete="off" placeholder="e.g. replace cracked tile in master bath…"></div><div><label class="f" for="dq' + i + '">Common fixes</label><select class="qs" id="dq' + i + '" data-qs="1" data-i="' + i + '"><option value="">Pick a common fix…</option>' + REM_DEF.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('') + '</select></div><div><label class="f" for="db' + i + '">Date to be rectified by</label><input type="date" id="db' + i + '" name="defect-date-' + i + '" data-k="by" data-i="' + i + '" value="' + esc(d.by) + '"><select class="qs" data-qd="1" data-i="' + i + '" aria-label="Quick date for defect ' + (i + 1) + '" style="margin-top:8px"><option value="">Or pick a quick date…</option>' + REM_BY.map(function (x) { return '<option value="' + x[1] + '">' + x[0] + '</option>'; }).join('') + '</select></div></div></div>';
   }).join('');
 }
 function renderForm() {
@@ -473,15 +595,59 @@ function renderForm() {
   $('keys').checked = S.form.keys;
   $('keys').addEventListener('change', function () { S.form.keys = $('keys').checked; changed(); });
   $('defs').innerHTML = defsHtml();
-  $('defs').addEventListener('input', function (e) { var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'); if (k && S.form.defects[i]) { S.form.defects[i][k] = t.value; changed(); } });
+  $('defs').addEventListener('input', function (e) { var t = e.target, i = +t.getAttribute('data-i'), k = t.getAttribute('data-k'); if (k && S.form.defects[i]) { S.form.defects[i][k] = t.value; changed(); renderFlags(); } });
   $('defs').addEventListener('click', function (e) { var b = e.target.closest('[data-del]'); if (!b) return; S.form.defects.splice(+b.getAttribute('data-del'), 1); $('defs').innerHTML = defsHtml(); syncDef(); changed(); });
   $('addDef').addEventListener('click', function () { if (S.form.defects.length >= 13) return; S.form.defects.push({ d: '', by: '' }); $('defs').innerHTML = defsHtml(); syncDef(); changed(); var l = $('defs').querySelectorAll('input[data-k=d]'); if (l.length) l[l.length - 1].focus(); });
   syncDef();
 }
+var FLAGS = [];
+function flaggedItems() {
+  var out = [];
+  ROOMS.forEach(function (r) {
+    var st = S.rooms[r.key];
+    r.rows.forEach(function (row, i) {
+      var v = st.rows['r' + i] || {}; if (v.v !== 'Marked' && v.v !== 'Damaged') return;
+      var lab = row[0] === 'Condition' && i > 0 ? r.rows[i - 1][0] + ' condition' : row[0];
+      out.push((titleCase(r.title) + ': ' + lab + (v.n ? ' - ' + v.n : '')).slice(0, 200));
+    });
+  });
+  return out;
+}
+function renderFlags() {
+  if (!$('flagBox')) return;
+  FLAGS = flaggedItems();
+  $('flagBox').classList.toggle('hidden', !FLAGS.length);
+  var have = S.form.defects.map(function (d) { return d.d; });
+  $('flagQ').innerHTML = FLAGS.map(function (t, i) { return '<button type="button" class="qc" data-f="' + i + '" aria-pressed="' + (have.indexOf(t) > -1 ? 'true' : 'false') + '">' + esc(t) + '</button>'; }).join('');
+}
+document.addEventListener('click', function (e) {
+  var c = e.target.closest('.qc[data-f]'); if (!c) return;
+  var t = FLAGS[+c.getAttribute('data-f')]; if (!t) return;
+  var ds = S.form.defects, i = ds.map(function (d) { return d.d; }).indexOf(t);
+  if (i > -1) ds.splice(i, 1);
+  else {
+    if (ds.length === 1 && !ds[0].d && !ds[0].by) ds[0].d = t;
+    else if (ds.length < 13) ds.push({ d: t, by: '' });
+    else return;
+  }
+  $('defs').innerHTML = defsHtml(); syncDef(); renderFlags(); changed();
+}, true);
+document.addEventListener('change', function (e) {
+  var t = e.target; if (!t.matches || !t.matches('select.qs')) return;
+  var i = +t.getAttribute('data-i'), d = S.form.defects[i]; if (!d) return;
+  if (t.hasAttribute('data-qs') && t.value) {
+    var f = t.closest('.def').querySelector('input[data-k=d]'); applyChip(f, t.value); t.value = '';
+  } else if (t.hasAttribute('data-qd') && t.value) {
+    var base = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg.handoverDate || '')) ? cfg.handoverDate : new Date().toISOString().slice(0, 10);
+    var dt = new Date(base + 'T00:00:00Z'); dt.setUTCDate(dt.getUTCDate() + (+t.value));
+    var iso = dt.toISOString().slice(0, 10); d.by = iso; t.closest('.def').querySelector('input[type=date]').value = iso; t.value = ''; changed();
+  }
+});
 function syncDef() {
   $('defCard').classList.toggle('hidden', S.form.sat !== 'no');
   if (S.form.sat === 'no' && !S.form.defects.length) { S.form.defects.push({ d: '', by: '' }); $('defs').innerHTML = defsHtml(); }
   $('addDef').disabled = S.form.defects.length >= 13;
+  renderFlags();
 }
 
 /* ---------- steps 4 and 5: signatures ---------- */
@@ -562,6 +728,7 @@ function gotoStep(i, quiet) {
   $('stepName').textContent = STEPS[stepIdx].n;
   $('stepBar').style.width = ((stepIdx + 1) / STEPS.length * 100) + '%';
   $('back').classList.toggle('hidden', stepIdx === 0);
+  if (STEPS[stepIdx].k === 'form') renderFlags();
   $('next').textContent = stepIdx === 3 ? 'Next: landlord or rep' : stepIdx === 4 ? 'Sign and save' : 'Next';
   $('head').classList.toggle('compact', stepIdx > 2);
   $('stepErr').textContent = ''; $('next').removeAttribute('data-w');
