@@ -887,10 +887,6 @@ function sigDt(who) { return S.signs[who].at ? fmtSGT(S.signs[who].at) : ''; }
 /* landlord-side signers on the PDFs: one landlord, two landlords (a page each), or the co-broke agent for them */
 function llSigners() { return signKeys(); }
 function sigName(who) { return S.signs[who].name + (who === 'landlord' && onBehalf() ? ' (co-broke agent)' : ''); }
-function sigLabel(who, noun) {
-  var two = llSigners().length > 1;
-  return two ? (who === 'landlord' ? 'Landlord 1' : 'Landlord 2') + '’s ' + noun : 'Landlord’s / Rep’s ' + noun;
-}
 function buildPcr() {
   var w = Pdf((cfg.prefName || 'Handover') + ' PCR'), d = w.doc, P = w.P, A = w.A, TITLE = 'PROPERTY CONDITION REPORT', pages = 1;
   function head() {
@@ -954,16 +950,22 @@ function buildPcr() {
   for (var k = 0; k < n; k++) { var dy = hb + 71.1 + k * 12.15; lastDot = dy; w.dots(56, 504, dy + 1); if (ol[k]) { w.ink(); w.text(ol[k], 58, dy - .5); w.black(); } }
   var ab = lastDot + 40.5;
   w.font('DVC', 'bold', 11); w.text('I / We agree with the above evaluation of the premises upon hand-over:', 92, ab);
-  function sigBlock(who, sl, nl, base) {
+  function sigBlock(whos, sl, nl, base) {
     w.black(); w.font('DVC', 'normal', 9.7);
     [[sl, 0], [nl, 12.4], ['Date / Time', 24.8]].forEach(function (r) { w.text(r[0], 92, base + r[1]); w.text(':', 236, base + r[1]); w.line(272, base + r[1] + 2.4, 452, .8); });
-    w.img(S.signs[who].png, 276, base + 2.4 - 36, 150, 35);
-    w.ink(); w.font('LIB', 'normal', 8); w.text(sigName(who), 277, base + 12.4 + .9); w.text(sigDt(who), 277, base + 24.8 + .9); w.black();
+    var two = whos.length > 1, cw = two ? 88 : 180;
+    whos.forEach(function (who, k) {
+      var x0 = 276 + k * 90;
+      w.img(S.signs[who].png, x0, base + 2.4 - 36, two ? 84 : 150, 35);
+      w.ink(); var fs = 8, nm = sigName(who); w.font('LIB', 'normal', fs);
+      while (fs > 5.5 && w.width(nm) > cw - 3) { fs -= .5; w.font('LIB', 'normal', fs); }
+      w.text(nm, x0 + 1, base + 12.4 + .9); w.font('LIB', 'normal', two ? 7.5 : 8); w.text(sigDt(who), x0 + 1, base + 24.8 + .9); w.black();
+    });
   }
   var sg = llSigners();
-  if (ab + 47.7 + 72.5 * sg.length + 30 > 768) { newPage(); ab = P.y + 14; w.black(); w.font('DVC', 'bold', 11); w.text('I / We agree with the above evaluation of the premises upon hand-over:', 92, ab); }
-  var tb = ab + 47.7; sigBlock('tenant', 'Tenant / Occupant’s signature', 'Tenant / Occupant’s name', tb);
-  sg.forEach(function (who, k) { sigBlock(who, sigLabel(who, 'signature'), sigLabel(who, 'name'), tb + (24.8 + 47.7) * (k + 1)); });
+  if (ab + 47.7 + 72.5 + 30 > 768) { newPage(); ab = P.y + 14; w.black(); w.font('DVC', 'bold', 11); w.text('I / We agree with the above evaluation of the premises upon hand-over:', 92, ab); }
+  var tb = ab + 47.7; sigBlock(['tenant'], 'Tenant / Occupant’s signature', 'Tenant / Occupant’s name', tb);
+  sigBlock(sg, 'Landlord’s / Rep’s signature', 'Landlord’s / Rep’s name', tb + 24.8 + 47.7);
   /* footer on every page: page count and the initials box */
   for (var i = 1; i <= pages; i++) {
     d.setPage(i); w.black(); w.font('DVC', 'normal', 8.8); w.text('Page ' + i + ' of ' + pages, 50, 781);
@@ -1015,24 +1017,22 @@ function buildHandover() {
   w.text('Signature of Tenant/ Occupier', X, 666); w.text('or Tenant’s Representative', X, 678.6);
   w.ink(); w.font('LIB', 'normal', 8); w.text(S.signs.tenant.name + (sigDt('tenant') ? '   ' + sigDt('tenant') : ''), X, 690); w.black();
   w.font('LIB', 'normal', 10.5);
-  var lsg = llSigners();
+  var lsg = llSigners(), lw = lsg.length > 1 ? 211 : 140.6;
+  w.line(324, 654, 324 + lw, .7);
+  lsg.forEach(function (who, k) {
+    var x0 = 328 + k * 106;
+    w.img(S.signs[who].png, x0, 614, lsg.length > 1 ? 98 : 130, 38);
+  });
+  w.text('Signature of Landlord/ or', 324, 666); w.text('Landlord’s Representative', 324, 678.6);
+  w.ink();
   if (lsg.length > 1) {
-    /* two landlords: one signature line each, side by side in the landlord column */
-    [[lsg[0], 324, 'Landlord 1'], [lsg[1], 438, 'Landlord 2']].forEach(function (c) {
-      w.line(c[1], 654, c[1] + 99, .7); w.img(S.signs[c[0]].png, c[1] + 2, 614, 96, 38);
-      w.font('LIB', 'normal', 9.5); w.text('Signature of ' + c[2], c[1], 666); w.text('or Representative', c[1], 678.6);
-      w.ink(); var nfs = 7.5; w.font('LIB', 'normal', nfs);
-      while (nfs > 6.5 && w.width(S.signs[c[0]].name) > 100) { nfs -= .5; w.font('LIB', 'normal', nfs); }
-      var nl = w.wrap(S.signs[c[0]].name, 100).slice(0, 2);
-      nl.forEach(function (ln, i) { w.text(ln, c[1], 689 + i * 8); });
-      if (sigDt(c[0]) && nl.length === 1) { w.font('LIB', 'normal', 6.8); w.text(sigDt(c[0]), c[1], 697.4); }
-      w.black(); w.font('LIB', 'normal', 10.5);
+    lsg.forEach(function (who, k) {
+      var x0 = 324 + k * 106, fs = 8, nm = S.signs[who].name; w.font('LIB', 'normal', fs);
+      while (fs > 5.5 && w.width(nm) > 102) { fs -= .5; w.font('LIB', 'normal', fs); }
+      w.text(nm, x0, 690); if (sigDt(who)) { w.font('LIB', 'normal', 7); w.text(sigDt(who), x0, 698.4); }
     });
-  } else {
-    w.line(324, 654, 464.6, .7); w.img(S.signs.landlord.png, 328, 614, 130, 38);
-    w.text('Signature of Landlord/ or', 324, 666); w.text('Landlord’s Representative', 324, 678.6);
-    w.ink(); w.font('LIB', 'normal', 8); w.text(sigName('landlord') + (sigDt('landlord') ? '   ' + sigDt('landlord') : ''), 324, 690); w.black();
-  }
+  } else { w.font('LIB', 'normal', 8); w.text(sigName('landlord') + (sigDt('landlord') ? '   ' + sigDt('landlord') : ''), 324, 690); }
+  w.black();
   w.font('LIB', 'bold', 10); w.text('Please fax this form to the Destination Consultant within 12 hours of the handover, then send the original', X, 713.8); w.text('within 5 days.', X, 728.2);
   w.font('LIB', 'normal', 10.5); w.text('* Delete as appropriate', X, 750.7);
   w.line(40.5, 780, 536.6, .7);
