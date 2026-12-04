@@ -509,7 +509,7 @@ function roomHtml(r) {
       var cls = o === 'Good' ? ' good' : (o === 'Marked' || o === 'Damaged') ? ' bad' : '';
       return '<label class="opt' + cls + '"><input type="radio" name="' + name + '" value="' + esc(o) + '" data-room="' + r.key + '" data-row="' + rk + '"' + (v.v === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
     }).join('');
-    var open = !!v.n || (v.v && v.v !== 'Good' && (isCond(row) || v.v === 'Others'));
+    var open = (!!v.n && v.v !== 'Good') || (v.v && v.v !== 'Good' && (isCond(row) || v.v === 'Others'));
     if (i === 0 || row[2] !== prev) {
       if (i > 0 && multi) rows += '</div>';
       if (multi) rows += '<div class="rgrp"><div class="rgh">' + esc(grpLabel(r.rows.filter(function (x) { return x[2] === row[2]; }))) + '</div>';
@@ -585,6 +585,7 @@ $('rooms').addEventListener('click', function (e) {
   else { var cur = st.rows[rk] || { v: '', n: '' }; cur.v = i.value; st.rows[rk] = cur; }
   var row = i.closest('.rrow'), v = st.rows[rk];
   if (v && v.v && (i.value === 'Marked' || i.value === 'Damaged' || i.value === 'Others')) showNote(row, key, true);
+  else if (v && v.v === 'Good') showNote(row, key, false);
   updateRoom(key); changed();
 });
 $('rooms').addEventListener('input', function (e) {
