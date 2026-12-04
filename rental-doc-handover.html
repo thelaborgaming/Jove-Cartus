@@ -184,6 +184,26 @@ select.qs:focus-visible{outline:2px solid var(--accent);outline-offset:1px;borde
 .whobox .opt span{justify-content:flex-start;text-align:left;line-height:1.3;font-weight:600}
 .share .row2 .btn{font-size:14px;padding:10px 8px;line-height:1.25}
 .pvmeta .st{flex:1 1 100%}
+
+/* iPad and other tablets: keep the Next bar at the bottom of the screen, roomier signing pad, two columns for open areas in landscape */
+.wrap{min-height:calc(100dvh - var(--tb,74px));display:flex;flex-direction:column;padding-bottom:0}
+.wrap>main{flex:1 1 auto;display:flex;flex-direction:column}
+.wrap>main>#main:not(.hidden){flex:1 1 auto;display:flex;flex-direction:column}
+.bar{margin-top:auto}
+@media (min-width:700px){
+  .padbox{height:min(340px,38vh)}
+  .card{padding:26px}
+  h2{font-size:18px}
+  .share{max-width:480px;margin-left:auto;margin-right:auto}
+  .pvpages{max-height:72vh}
+  .rtb .btn,.opt span{min-height:48px}
+}
+@media (min-width:1000px){
+  .wrap{max-width:1060px}
+  #head,#steps,#s_summary,#s_form,#s_tenant,#s_landlord,#s_landlord2,#stepErr,.bar .in{max-width:780px;margin-left:auto;margin-right:auto}
+  .room.open .rb{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
+  .room.open .rb>.rtools,.room.open .rb>.rrow{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -726,11 +746,11 @@ function syncDef() {
 /* ---------- steps 4 and 5: signatures ---------- */
 function llTexts(who) {
   var two = twoLandlords(), cb = onBehalf(), n1 = cfg.landlords[0] || 'the landlord', n2 = cfg.landlords[1] || '';
-  if (who === 'tenant') return { h: 'Tenant or occupier signs', sub: 'Hand the phone to the tenant or occupier. By signing you agree with the evaluation of the premises at handover.', lbl: 'Tenant / occupier name', agree: 'I / We agree with the above evaluation of the premises upon hand-over.' };
-  if (who === 'landlord2') return { h: 'Landlord 2 signs', sub: 'Hand the phone to ' + (n2 || 'the second landlord') + '. This is their own signature page.', lbl: 'Landlord 2 name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
-  if (cb) return { h: 'Co-broke agent signs for the ' + (two ? 'landlords' : 'landlord'), sub: 'Hand the phone to ' + (cfg.cobrokeName || 'the co-broke agent') + '. They sign on behalf of ' + (llJoin() || 'the landlord') + '.', lbl: 'Co-broke agent name', agree: 'I agree with the above on behalf of ' + (two ? 'both landlords' : 'the landlord') + ', who will rectify any defects listed by the dates shown.' };
-  if (two) return { h: 'Landlord 1 signs', sub: 'Hand the phone to ' + n1 + '. The second landlord signs on the next page.', lbl: 'Landlord 1 name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
-  return { h: 'Landlord or representative signs', sub: 'Hand the phone to the landlord or their representative. Their name is typed below.', lbl: 'Landlord / representative name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
+  if (who === 'tenant') return { h: 'Tenant or occupier signs', sub: 'Hand this device to the tenant or occupier. By signing you agree with the evaluation of the premises at handover.', lbl: 'Tenant / occupier name', agree: 'I / We agree with the above evaluation of the premises upon hand-over.' };
+  if (who === 'landlord2') return { h: 'Landlord 2 signs', sub: 'Hand this device to ' + (n2 || 'the second landlord') + '. This is their own signature page.', lbl: 'Landlord 2 name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
+  if (cb) return { h: 'Co-broke agent signs for the ' + (two ? 'landlords' : 'landlord'), sub: 'Hand this device to ' + (cfg.cobrokeName || 'the co-broke agent') + '. They sign on behalf of ' + (llJoin() || 'the landlord') + '.', lbl: 'Co-broke agent name', agree: 'I agree with the above on behalf of ' + (two ? 'both landlords' : 'the landlord') + ', who will rectify any defects listed by the dates shown.' };
+  if (two) return { h: 'Landlord 1 signs', sub: 'Hand this device to ' + n1 + '. The second landlord signs on the next page.', lbl: 'Landlord 1 name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
+  return { h: 'Landlord or representative signs', sub: 'Hand this device to the landlord or their representative. Their name is typed below.', lbl: 'Landlord / representative name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
 }
 function whoHtml() {
   if (!cfg.cobrokeName) return '';
@@ -782,9 +802,16 @@ function makePad(p, who) {
     if (keep) { var im = new Image(); im.onload = function () { ctx.drawImage(im, 0, 0, r.width, r.height); }; im.src = keep; }
   }
   function pt(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  cv.addEventListener('pointerdown', function (e) { drawing = true; document.body.classList.add('drawing'); last = pt(e); cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + .01, last.y + .01); ctx.stroke(); mark(); e.preventDefault(); });
-  cv.addEventListener('pointermove', function (e) { if (!drawing) return; var q = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(q.x, q.y); ctx.stroke(); last = q; e.preventDefault(); });
-  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { drawing = false; document.body.classList.remove('drawing'); }); });
+  var penAt = 0, penDown = false;
+  function lineFor(e) { ctx.lineWidth = e.pointerType === 'pen' ? 1.3 + (e.pressure > 0 ? e.pressure : .5) * 3.2 : 2.6; }
+  cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') { penAt = Date.now(); penDown = true; } else if (e.pointerType === 'touch' && (penDown || Date.now() - penAt < 700)) { e.preventDefault(); return; } lineFor(e); drawing = true; document.body.classList.add('drawing'); last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* synthetic or ended pointer */ } ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + .01, last.y + .01); ctx.stroke(); mark(); e.preventDefault(); });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drawing) return;
+    var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; if (!evs.length) evs = [e];
+    evs.forEach(function (ev) { var q = pt(ev); lineFor(ev); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(q.x, q.y); ctx.stroke(); last = q; });
+    e.preventDefault();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function (e) { if (e && e.pointerType === 'pen') { penDown = false; penAt = Date.now(); } if (e && e.pointerType === 'touch' && (!drawing || penDown)) return; drawing = false; document.body.classList.remove('drawing'); }); });
   ['touchstart', 'touchmove', 'touchend'].forEach(function (n) { cv.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   function mark() { if (!inked) { inked = true; $(p + 'hint').classList.add('hidden'); upd(); } }
@@ -1140,7 +1167,7 @@ function shareUi(files) {
   var urls = files.map(function (f) { return URL.createObjectURL(f); });
   var canFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files: files }));
   var h = '<div class="share">';
-  if (canFiles) h += '<button type="button" class="btn" id="shAll">Share both PDFs&hellip;</button><div class="row2"><button type="button" class="btn ghost" id="shPcr">Share PCR</button><button type="button" class="btn ghost" id="shHov">Share Handover Form</button></div><p class="hint">Opens your phone&rsquo;s share sheet: AirDrop, WhatsApp, Mail and more.</p>';
+  if (canFiles) h += '<button type="button" class="btn" id="shAll">Share both PDFs&hellip;</button><div class="row2"><button type="button" class="btn ghost" id="shPcr">Share PCR</button><button type="button" class="btn ghost" id="shHov">Share Handover Form</button></div><p class="hint">Opens this device&rsquo;s share sheet: AirDrop, WhatsApp, Mail and more.</p>';
   h += '<div class="row2"><a class="btn ghost" style="text-decoration:none;display:grid;place-items:center" href="' + urls[0] + '" target="_blank" rel="noopener">Open PCR</a><a class="btn ghost" style="text-decoration:none;display:grid;place-items:center" href="' + urls[1] + '" target="_blank" rel="noopener">Open Handover Form</a></div>';
   if (!canFiles) h += '<p class="hint">Your browser cannot open the share sheet. Open each PDF, then save or send it from there.</p>';
   h += '<div class="err" id="shErr" role="alert" style="text-align:center"></div></div>';
