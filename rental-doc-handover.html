@@ -87,7 +87,12 @@ input[type=text]:focus,input[type=date]:focus,textarea:focus{outline:2px solid v
 .rb{display:none;padding:2px 16px 16px;border-top:1px solid var(--border)}
 .room.open .rb{display:block}
 .rrow{padding:12px 0;border-bottom:1px solid var(--border)}
-.rrow.gap{margin-top:6px;border-top:2px solid var(--border)}
+.rgrp{margin-top:14px;padding:0 12px 2px;border:1.5px solid #c9d3ea;border-radius:12px;background:#f7f9fe}
+.rgrp:first-of-type{margin-top:12px}
+.rgh{display:flex;align-items:center;gap:8px;padding:11px 0 0;font-size:12.5px;font-weight:800;color:var(--ink)}
+.rgh::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--ink)}
+.rgrp .rrow:last-child{border-bottom:0}
+.rgrp>.oth{padding-bottom:12px}
 .rrow .rl{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
 .rrow .rl .nb{padding:6px 2px;min-height:36px}
 .nb{font:inherit;font-size:13px;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;min-height:36px;touch-action:manipulation;white-space:nowrap}
@@ -484,8 +489,20 @@ function isCond(row) { return row[1][0] === 'Good'; }
 function roomCount(r) { var st = S.rooms[r.key], n = 0; r.rows.forEach(function (row, i) { if ((st.rows['r' + i] || {}).v) n++; }); return n; }
 function roomFlags(r) { var st = S.rooms[r.key], n = 0; r.rows.forEach(function (row, i) { var v = (st.rows['r' + i] || {}).v; if (v === 'Marked' || v === 'Damaged') n++; }); return n; }
 function metaHtml(r) { var n = roomCount(r), tot = r.rows.length, f = roomFlags(r); return (n === tot ? '&#10003; ' : '') + n + ' / ' + tot + (f ? ' <span class="fl">&middot; ' + f + ' flagged</span>' : ''); }
+/* each block of rows between the gaps on the printed PCR gets its own panel and a heading */
+function grpLabel(list) {
+  var names = list.map(function (x) { return x[0]; });
+  if (names.indexOf('Floor type') > -1) return 'Floor and walls';
+  var seenN = {}, out = [];
+  names.forEach(function (n) { if (n !== 'Condition' && !seenN[n]) { seenN[n] = 1; out.push(n); } });
+  if (!out.length) return 'Other items';
+  var low = out.map(function (n, i) { return i ? n.charAt(0).toLowerCase() + n.slice(1) : n; });
+  return low.length > 1 ? low.slice(0, -1).join(', ') + ' and ' + low[low.length - 1] : low[0];
+}
 function roomHtml(r) {
-  var st = S.rooms[r.key], rows = '', prev = -1;
+  var st = S.rooms[r.key], rows = '', prev = -1, seen = {};
+  r.rows.forEach(function (row) { seen[row[2]] = 1; });
+  var multi = Object.keys(seen).length > 1;
   r.rows.forEach(function (row, i) {
     var rk = 'r' + i, v = st.rows[rk] || {}, name = 'rd-' + r.key + '-' + rk;
     var opts = row[1].map(function (o) {
@@ -493,12 +510,17 @@ function roomHtml(r) {
       return '<label class="opt' + cls + '"><input type="radio" name="' + name + '" value="' + esc(o) + '" data-room="' + r.key + '" data-row="' + rk + '"' + (v.v === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
     }).join('');
     var open = !!v.n || (v.v && v.v !== 'Good' && (isCond(row) || v.v === 'Others'));
-    rows += '<div class="rrow' + (prev !== -1 && row[2] !== prev ? ' gap' : '') + '" data-rr="' + rk + '"><div class="rl"><span id="' + name + '-l">' + esc(row[0]) + '</span><button type="button" class="nb" data-act="note" data-room="' + r.key + '" data-row="' + rk + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (v.n ? 'Edit description' : 'Add description') + '</button></div><div class="opts" role="radiogroup" aria-labelledby="' + name + '-l">' + opts + '</div>' +
+    if (i === 0 || row[2] !== prev) {
+      if (i > 0 && multi) rows += '</div>';
+      if (multi) rows += '<div class="rgrp"><div class="rgh">' + esc(grpLabel(r.rows.filter(function (x) { return x[2] === row[2]; }))) + '</div>';
+    }
+    rows += '<div class="rrow" data-rr="' + rk + '"><div class="rl"><span id="' + name + '-l">' + esc(row[0]) + '</span><button type="button" class="nb" data-act="note" data-room="' + r.key + '" data-row="' + rk + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (v.n ? 'Edit description' : 'Add description') + '</button></div><div class="opts" role="radiogroup" aria-labelledby="' + name + '-l">' + opts + '</div>' +
       '<input type="text" class="nt' + (open ? '' : ' hidden') + '" name="note-' + r.key + '-' + rk + '" autocomplete="off" maxlength="160" placeholder="e.g. few scratches near the door…" aria-label="Describe: ' + esc(row[0]) + ', ' + esc(titleCase(r.title)) + '" value="' + esc(v.n || '') + '" data-room="' + r.key + '" data-row="' + rk + '">' +
       '<div class="qk' + (open ? '' : ' hidden') + '" role="group" aria-label="Quick descriptions: ' + esc(row[0]) + '" data-qk data-ri="' + i + '">' + (open ? chipsHtml(remFor(r, i), v.n) : '') + '</div></div>';
     prev = row[2];
   });
-  if (!r.noOth) rows += '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="e.g. curtain rails…" list="dl-oth" name="oth-' + r.key + '" autocomplete="off"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '" list="dl-othd" name="othd-' + r.key + '" autocomplete="off" placeholder="e.g. a few scratches…"></div></div>';
+  if (multi) rows += '</div>';
+  if (!r.noOth) rows += (multi ? '<div class="rgrp"><div class="rgh">Anything else in this area</div>' : '') + '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="e.g. curtain rails…" list="dl-oth" name="oth-' + r.key + '" autocomplete="off"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '" list="dl-othd" name="othd-' + r.key + '" autocomplete="off" placeholder="e.g. a few scratches…"></div></div>' + (multi ? '</div>' : '');
   var tools = '<div class="rtools"><button type="button" class="btn allbtn" data-act="allgood" data-room="' + r.key + '"><span aria-hidden="true">&#10003;&#10003;</span> Mark area Good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
   var n = roomCount(r), tot = r.rows.length;
   return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + (roomFlags(r) ? ' flagged' : '') + '" id="room-' + r.key + '"><h3 class="rhh"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + metaHtml(r) + '</span></button></h3><div class="rb">' + tools + rows + '</div></div>';
