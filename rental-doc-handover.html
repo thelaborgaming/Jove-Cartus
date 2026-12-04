@@ -95,6 +95,7 @@ input[type=text]:focus,input[type=date]:focus,textarea:focus{outline:2px solid v
 .rtools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:12px 0 2px}
 .allbtn{background:var(--ink);color:#fff;min-height:48px;padding:10px 18px;font-size:14.5px;letter-spacing:.1px;box-shadow:0 0 0 3px rgba(11,31,92,.14);display:inline-flex;align-items:center;gap:8px}
 .allbtn:hover{background:#142a74}
+.agmsg{margin-top:10px;font-size:13.5px;color:var(--ok);line-height:1.4}.agmsg .link{font-size:13.5px;padding:4px 6px}
 .allbtn span{font-size:15px;letter-spacing:-2px;margin-right:2px}
 .allbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .oth{display:grid;gap:8px;padding-top:12px}
@@ -201,8 +202,8 @@ select.qs:focus-visible{outline:2px solid var(--accent);outline-offset:1px;borde
   <section id="s_rooms" class="hidden" aria-labelledby="h_rooms">
     <div class="card">
       <h2 id="h_rooms">Walk through each area</h2>
-      <p class="sub">Tap an area, then tick what you see. Use <b>All good</b> to tick every condition at once, then change anything that is not good. Add a description wherever you need one.</p>
-      <div class="tools" style="margin-top:12px"><button type="button" class="btn ghost" id="allGoodAll" style="min-height:44px;padding:9px 14px;font-size:14px">Tick every condition Good</button><span class="note" id="roomsProg" style="margin:0" role="status" aria-live="polite"></span></div>
+      <p class="sub">Tap an area, then tick what you see. Use <b>Tick every condition Good</b> to fill all areas in one tap, then change anything that is not good. Inside an area, <b>Mark area Good</b> does just that area. Add a description wherever you need one.</p>
+      <div style="margin-top:14px"><button type="button" class="btn allbtn block" id="allGoodAll"><span aria-hidden="true">&#10003;&#10003;</span> Tick every condition Good in all areas</button><div class="agmsg hidden" id="allGoodMsg" role="status" aria-live="polite"></div><span class="note" id="roomsProg" style="display:block;margin:10px 0 0" role="status" aria-live="polite"></span></div>
     </div>
     <div class="rtb" id="rtb"><button type="button" class="btn ghost" id="expAll" aria-pressed="false">Expand all</button><button type="button" class="btn next" id="nextOpen">Next unfinished area</button></div>
     <div id="rooms"></div>
@@ -498,7 +499,7 @@ function roomHtml(r) {
     prev = row[2];
   });
   if (!r.noOth) rows += '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="e.g. curtain rails…" list="dl-oth" name="oth-' + r.key + '" autocomplete="off"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '" list="dl-othd" name="othd-' + r.key + '" autocomplete="off" placeholder="e.g. a few scratches…"></div></div>';
-  var tools = '<div class="rtools"><button type="button" class="btn allbtn" data-act="allgood" data-room="' + r.key + '"><span aria-hidden="true">&#10003;&#10003;</span> Mark all Good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
+  var tools = '<div class="rtools"><button type="button" class="btn allbtn" data-act="allgood" data-room="' + r.key + '"><span aria-hidden="true">&#10003;&#10003;</span> Mark area Good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
   var n = roomCount(r), tot = r.rows.length;
   return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + (roomFlags(r) ? ' flagged' : '') + '" id="room-' + r.key + '"><h3 class="rhh"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + metaHtml(r) + '</span></button></h3><div class="rb">' + tools + rows + '</div></div>';
 }
@@ -593,13 +594,18 @@ $('nextOpen').addEventListener('click', function () {
   setRoomOpen(r.key, true); syncToolbar();
   var rm = $('room-' + r.key); setTimeout(function () { try { rm.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ } }, 30);
 });
-var confirmT = null;
+var undoSnap = null;
 $('allGoodAll').addEventListener('click', function () {
-  var b = $('allGoodAll');
-  if (b.getAttribute('data-c') !== '1') { b.setAttribute('data-c', '1'); b.textContent = 'Tap again to confirm'; clearTimeout(confirmT); confirmT = setTimeout(function () { b.removeAttribute('data-c'); b.textContent = 'Tick every condition Good'; }, 4000); return; }
-  clearTimeout(confirmT); b.removeAttribute('data-c'); b.textContent = 'Tick every condition Good';
-  ROOMS.forEach(function (r) { allGood(r.key); });
-  renderRooms(); changed();
+  var before = JSON.stringify(S.rooms), n = 0;
+  ROOMS.forEach(function (r) { var st = S.rooms[r.key]; r.rows.forEach(function (row, i) { if (isCond(row) && !(st.rows['r' + i] || {}).v) n++; }); allGood(r.key); });
+  var msg = $('allGoodMsg'); msg.classList.remove('hidden');
+  if (!n) { msg.innerHTML = 'Every condition in every area is already ticked.'; return; }
+  undoSnap = before; renderRooms(); changed();
+  msg.innerHTML = '&#10003; Ticked ' + n + ' condition' + (n === 1 ? '' : 's') + ' Good across all ' + ROOMS.length + ' areas. Open an area to change anything that is not good. <button type="button" class="link" id="allGoodUndo">Undo</button>';
+});
+$('allGoodMsg').addEventListener('click', function (e) {
+  if (!e.target.closest('#allGoodUndo') || !undoSnap) return;
+  S.rooms = JSON.parse(undoSnap); undoSnap = null; renderRooms(); changed(); $('allGoodMsg').textContent = 'Undone.';
 });
 
 /* ---------- step 2: observations ---------- */
