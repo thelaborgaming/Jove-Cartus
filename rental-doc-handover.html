@@ -157,6 +157,27 @@ button,label.opt{-webkit-tap-highlight-color:transparent}
 select.qs{width:100%;font:inherit;font-size:16px;padding:11px 12px;min-height:46px;border:1px solid var(--border-strong);border-radius:10px;background-color:var(--surface);color:var(--text);touch-action:manipulation}
 select.qs:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .flagbox{margin-bottom:14px}
+
+/* inline PDF preview and share */
+.pv{margin-top:14px}
+.pvpanel{margin-top:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:10px}
+.pvpanel .tabs{margin:0 0 8px}
+.pvmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.pvmeta .st{flex:1 1 140px;min-width:0}
+.pvmeta .link{font-size:13px;padding:6px 8px;min-height:36px}
+.pvpages{max-height:68vh;overflow:auto;overscroll-behavior:contain;border-radius:8px;background:#cfd6e6;padding:8px;-webkit-overflow-scrolling:touch}
+.pvpage{display:block;background:#fff;box-shadow:0 1px 4px rgba(20,40,90,.25);margin:0 auto 8px;max-width:100%}
+.pvpage:last-child{margin-bottom:0}
+.share{display:grid;gap:10px;margin-top:20px;text-align:left}
+.share .btn{width:100%}
+.share .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.share .hint{font-size:12.5px;color:var(--muted);text-align:center}
+
+.whobox{margin-top:14px}
+.whobox .opts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px}
+.whobox .opt span{justify-content:flex-start;text-align:left;line-height:1.3;font-weight:600}
+.share .row2 .btn{font-size:14px;padding:10px 8px;line-height:1.25}
+.pvmeta .st{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -219,6 +240,7 @@ select.qs:focus-visible{outline:2px solid var(--accent);outline-offset:1px;borde
 
   <section id="s_tenant" class="hidden" aria-labelledby="h_tenant"></section>
   <section id="s_landlord" class="hidden" aria-labelledby="h_landlord"></section>
+  <section id="s_landlord2" class="hidden" aria-labelledby="h_landlord2"></section>
 
   <div class="err steperr" id="stepErr" role="alert"></div>
   <div class="bar"><div class="in"><button type="button" class="btn ghost" id="back">Back</button><button type="button" class="btn" id="next">Next</button></div></div>
@@ -238,7 +260,19 @@ var pin = '';
 var cfg = null;
 var ROOMS = [];
 var S = null;
-var STEPS = [{ k: 'rooms', n: 'Areas' }, { k: 'summary', n: 'Observations' }, { k: 'form', n: 'Handover form' }, { k: 'tenant', n: 'Tenant signs' }, { k: 'landlord', n: 'Landlord or rep signs' }];
+var STEPS = [];
+var PFX = { tenant: 't', landlord: 'l', landlord2: 'm' };
+function twoLandlords() { return !!(cfg && cfg.landlords && cfg.landlords.length > 1); }
+function onBehalf() { return !!(S && S.lmode === 'cobroke'); }
+function rebuildSteps() {
+  var two = twoLandlords() && !onBehalf();
+  STEPS = [{ k: 'rooms', n: 'Areas' }, { k: 'summary', n: 'Observations' }, { k: 'form', n: 'Handover form' }, { k: 'tenant', n: 'Tenant signs' },
+    { k: 'landlord', n: onBehalf() ? 'Co-broke signs' : two ? 'Landlord 1 signs' : 'Landlord or rep signs' }];
+  if (two) STEPS.push({ k: 'landlord2', n: 'Landlord 2 signs' });
+}
+function signKeys() { return onBehalf() || !twoLandlords() ? ['landlord'] : ['landlord', 'landlord2']; }
+function llJoin() { return (cfg.landlords || []).join(' & '); }
+rebuildSteps();
 var stepIdx = 0;
 var pads = {};
 var AGENT = 'TAN REN JING JOVE (JOVE TAN)';
@@ -288,7 +322,7 @@ function buildRooms(L) {
 function titleCase(t) { return t.toLowerCase().replace(/(^|[\s\-–(])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
 
 function freshState() {
-  var s = { step: 0, rooms: {}, sum: { ac: '', dc: '', cl: '', obs: '' }, form: { sat: '', keys: false, defects: [] }, signs: { tenant: { name: '', at: '' }, landlord: { name: '', at: '' } }, open: {} };
+  var s = { step: 0, rooms: {}, sum: { ac: '', dc: '', cl: '', obs: '' }, form: { sat: '', keys: false, defects: [] }, signs: { tenant: { name: '', at: '' }, landlord: { name: '', at: '' }, landlord2: { name: '', at: '' } }, lmode: 'own', open: {} };
   ROOMS.forEach(function (r) { s.rooms[r.key] = { rows: {}, oth: '', othd: '' }; });
   return s;
 }
@@ -340,14 +374,18 @@ function load() {
 
 function start(d) {
   cfg = d.cfg; cfg.layout = cfg.layout || {};
+  cfg.landlords = (Array.isArray(cfg.landlords) ? cfg.landlords : [cfg.landlordName]).map(function (x) { return String(x || '').trim(); }).filter(Boolean).slice(0, 2);
+  cfg.cobrokeName = String(cfg.cobrokeName || '').trim();
+  cfg.landlordName = llJoin() || String(cfg.landlordName || '').trim();
   ROOMS = buildRooms(cfg.layout);
   S = freshState(); mergeDraft(d.draft);
-  S.signs.tenant.name = cfg.tenantName || ''; S.signs.landlord.name = cfg.landlordName || '';
+  S.signs.tenant.name = cfg.tenantName || ''; S.signs.landlord.name = cfg.landlords[0] || cfg.landlordName || ''; S.signs.landlord2.name = cfg.landlords[1] || '';
+  rebuildSteps();
   stepIdx = S.step || 0;
   $('addr').textContent = cfg.address || '';
-  $('chips').innerHTML = '<span class="chip">Tenant: ' + esc(cfg.tenantName) + '</span><span class="chip">Landlord: ' + esc(cfg.landlordName) + '</span><span class="chip">' + esc(fmtDate(cfg.handoverDate)) + '</span>';
+  $('chips').innerHTML = '<span class="chip">Tenant: ' + esc(cfg.tenantName) + '</span><span class="chip">' + (twoLandlords() ? 'Landlords: ' : 'Landlord: ') + esc(cfg.landlordName) + '</span>' + (cfg.cobrokeName ? '<span class="chip">Co-broke: ' + esc(cfg.cobrokeName) + '</span>' : '') + '<span class="chip">' + esc(fmtDate(cfg.handoverDate)) + '</span>';
   $('formIntro').textContent = 'Handover of the premises and its keys from ' + (cfg.landlordName || 'the Landlord') + ' to ' + (cfg.occupierName || cfg.tenantName || 'the Tenant') + ' on ' + fmtDate(cfg.handoverDate) + '.';
-  renderRooms(); renderSummary(); renderForm(); renderSign('tenant'); renderSign('landlord');
+  renderRooms(); renderSummary(); renderForm(); renderSign('tenant'); renderSign('landlord'); renderSign('landlord2'); applyLlMode();
   show('main'); gotoStep(stepIdx, true);
 }
 
@@ -591,7 +629,7 @@ function renderSummary() {
 /* ---------- step 3: handover form ---------- */
 function defsHtml() {
   return S.form.defects.map(function (d, i) {
-    return '<div class="def" data-i="' + i + '"><div class="dh"><span>Defect ' + (i + 1) + '</span><button type="button" class="link" data-del="' + i + '" style="padding:4px 6px;min-height:36px">Remove</button></div><div class="g2"><div><label class="f" for="dd' + i + '">Details</label><input type="text" id="dd' + i + '" maxlength="200" data-k="d" data-i="' + i + '" value="' + esc(d.d) + '" name="defect-' + i + '" autocomplete="off" placeholder="e.g. replace cracked tile in master bath…"></div><div><label class="f" for="dq' + i + '">Common fixes</label><select class="qs" id="dq' + i + '" data-qs="1" data-i="' + i + '"><option value="">Pick a common fix…</option>' + REM_DEF.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('') + '</select></div><div><label class="f" for="db' + i + '">Date to be rectified by</label><input type="date" id="db' + i + '" name="defect-date-' + i + '" data-k="by" data-i="' + i + '" value="' + esc(d.by) + '"><select class="qs" data-qd="1" data-i="' + i + '" aria-label="Quick date for defect ' + (i + 1) + '" style="margin-top:8px"><option value="">Or pick a quick date…</option>' + REM_BY.map(function (x) { return '<option value="' + x[1] + '">' + x[0] + '</option>'; }).join('') + '</select></div></div></div>';
+    return '<div class="def" data-i="' + i + '"><div class="dh"><span>Defect ' + (i + 1) + '</span><button type="button" class="link" data-del="' + i + '" style="padding:4px 6px;min-height:36px">Remove</button></div><div class="g2"><div><label class="f" for="dd' + i + '">Details (type your own, or pick a common fix)</label><input type="text" id="dd' + i + '" maxlength="200" data-k="d" data-i="' + i + '" value="' + esc(d.d) + '" name="defect-' + i + '" autocomplete="off" placeholder="e.g. replace cracked tile in master bath…"></div><div><label class="f" for="dq' + i + '">Common fixes</label><select class="qs" id="dq' + i + '" data-qs="1" data-i="' + i + '"><option value="">Pick a common fix…</option><option value="__own">Type my own instead</option>' + REM_DEF.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('') + '</select></div><div><label class="f" for="db' + i + '">Date to be rectified by</label><input type="date" id="db' + i + '" name="defect-date-' + i + '" data-k="by" data-i="' + i + '" value="' + esc(d.by) + '"><select class="qs" data-qd="1" data-i="' + i + '" aria-label="Quick date for defect ' + (i + 1) + '" style="margin-top:8px"><option value="">Or pick a quick date…</option>' + REM_BY.map(function (x) { return '<option value="' + x[1] + '">' + x[0] + '</option>'; }).join('') + '</select></div></div></div>';
   }).join('');
 }
 function renderForm() {
@@ -639,7 +677,9 @@ document.addEventListener('click', function (e) {
 document.addEventListener('change', function (e) {
   var t = e.target; if (!t.matches || !t.matches('select.qs')) return;
   var i = +t.getAttribute('data-i'), d = S.form.defects[i]; if (!d) return;
-  if (t.hasAttribute('data-qs') && t.value) {
+  if (t.hasAttribute('data-qs') && t.value === '__own') {
+    t.value = ''; var own = t.closest('.def').querySelector('input[data-k=d]'); own.focus(); try { own.setSelectionRange(own.value.length, own.value.length); } catch (x) { /* ignore */ }
+  } else if (t.hasAttribute('data-qs') && t.value) {
     var f = t.closest('.def').querySelector('input[data-k=d]'); applyChip(f, t.value); t.value = '';
   } else if (t.hasAttribute('data-qd') && t.value) {
     var base = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg.handoverDate || '')) ? cfg.handoverDate : new Date().toISOString().slice(0, 10);
@@ -655,20 +695,52 @@ function syncDef() {
 }
 
 /* ---------- steps 4 and 5: signatures ---------- */
+function llTexts(who) {
+  var two = twoLandlords(), cb = onBehalf(), n1 = cfg.landlords[0] || 'the landlord', n2 = cfg.landlords[1] || '';
+  if (who === 'tenant') return { h: 'Tenant or occupier signs', sub: 'Hand the phone to the tenant or occupier. By signing you agree with the evaluation of the premises at handover.', lbl: 'Tenant / occupier name', agree: 'I / We agree with the above evaluation of the premises upon hand-over.' };
+  if (who === 'landlord2') return { h: 'Landlord 2 signs', sub: 'Hand the phone to ' + (n2 || 'the second landlord') + '. This is their own signature page.', lbl: 'Landlord 2 name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
+  if (cb) return { h: 'Co-broke agent signs for the ' + (two ? 'landlords' : 'landlord'), sub: 'Hand the phone to ' + (cfg.cobrokeName || 'the co-broke agent') + '. They sign on behalf of ' + (llJoin() || 'the landlord') + '.', lbl: 'Co-broke agent name', agree: 'I agree with the above on behalf of ' + (two ? 'both landlords' : 'the landlord') + ', who will rectify any defects listed by the dates shown.' };
+  if (two) return { h: 'Landlord 1 signs', sub: 'Hand the phone to ' + n1 + '. The second landlord signs on the next page.', lbl: 'Landlord 1 name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
+  return { h: 'Landlord or representative signs', sub: 'Hand the phone to the landlord or their representative. Their name is typed below.', lbl: 'Landlord / representative name', agree: 'I agree with the above and will rectify any defects listed by the dates shown.' };
+}
+function whoHtml() {
+  if (!cfg.cobrokeName) return '';
+  var two = twoLandlords();
+  return '<div class="whobox"><label class="f" id="l_who">Who signs for the landlord' + (two ? 's' : '') + '?</label><div class="opts" role="radiogroup" aria-labelledby="l_who" id="o_who">' +
+    '<label class="opt"><input type="radio" name="lmode" value="own"' + (onBehalf() ? '' : ' checked') + '><span>' + (two ? 'Each landlord signs on their own page' : 'The landlord signs') + '</span></label>' +
+    '<label class="opt"><input type="radio" name="lmode" value="cobroke"' + (onBehalf() ? ' checked' : '') + '><span>' + esc(cfg.cobrokeName) + ' (co-broke agent) signs on behalf of ' + (two ? 'both landlords' : 'the landlord') + '</span></label></div></div>';
+}
 function renderSign(who) {
-  var isT = who === 'tenant', p = who.charAt(0);
+  var isT = who === 'tenant', p = PFX[who], tx = llTexts(who);
   var el = $('s_' + who);
-  el.innerHTML = '<div class="card"><h2 id="h_' + who + '">' + (isT ? 'Tenant or occupier signs' : 'Landlord or representative signs') + '</h2>' +
-    '<p class="sub">' + (isT ? 'Hand the phone to the tenant or occupier. By signing you agree with the evaluation of the premises at handover.' : 'Hand the phone to the landlord or their representative. Their name is typed below.') + '</p>' +
-    (isT ? '' : '<div class="summ" id="finalSum" style="margin-top:14px"></div>') +
-    '<div style="margin-top:14px"><label class="f" for="' + p + 'nm">' + (isT ? 'Tenant / occupier name' : 'Landlord / representative name') + '</label><input type="text" id="' + p + 'nm" maxlength="120" autocomplete="off" value="' + esc(S.signs[who].name) + '"></div>' +
+  el.innerHTML = '<div class="card"><h2 id="h_' + who + '">' + esc(tx.h) + '</h2>' +
+    '<p class="sub" id="sub_' + who + '">' + esc(tx.sub) + '</p>' +
+    (isT ? '' : '<div class="summ" id="fs_' + p + '" style="margin-top:14px"></div>') + (who === 'landlord' ? whoHtml() : '') + pvHtml(p) +
+    '<div style="margin-top:14px"><label class="f" id="' + p + 'nml" for="' + p + 'nm">' + esc(tx.lbl) + '</label><input type="text" id="' + p + 'nm" maxlength="120" autocomplete="off" value="' + esc(S.signs[who].name) + '"></div>' +
     '<div class="tabs" role="tablist" aria-label="Signature method"><button type="button" role="tab" id="' + p + 'tabDraw" aria-selected="true">Draw</button><button type="button" role="tab" id="' + p + 'tabType" aria-selected="false">Type</button></div>' +
     '<div id="' + p + 'paneDraw" role="tabpanel"><div class="padbox"><canvas id="' + p + 'pad" role="img" aria-label="Signature drawing area. Use the Type tab to type your name instead."></canvas><div class="line"></div><div class="hint" id="' + p + 'hint">Sign here with your finger or mouse</div></div><div class="row"><button type="button" class="link" id="' + p + 'clear">Clear</button></div></div>' +
     '<div id="' + p + 'paneType" role="tabpanel" class="hidden"><div class="typedprev" id="' + p + 'typed" aria-live="polite"></div><p class="note">Your typed name is turned into a signature image.</p></div>' +
-    '<label class="consent"><input type="checkbox" id="' + p + 'agree"><span>' + (isT ? 'I / We agree with the above evaluation of the premises upon hand-over.' : 'I agree with the above and will rectify any defects listed by the dates shown.') + '</span></label>' +
-    (isT ? '' : '<div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="preview" style="min-height:44px;padding:9px 16px;font-size:14px">Preview the two PDFs</button></div>') +
+    '<label class="consent"><input type="checkbox" id="' + p + 'agree"><span id="' + p + 'agt">' + esc(tx.agree) + '</span></label>' +
     '<div class="err" id="' + p + 'err" role="alert"></div></div>';
   pads[who] = makePad(p, who);
+  pvInit(p, who);
+  if (who === 'landlord' && $('o_who')) {
+    $('o_who').addEventListener('change', function (e) {
+      if (!e.target || e.target.name !== 'lmode') return;
+      S.lmode = e.target.value; applyLlMode(true); gotoStep(stepIdx, true);
+    });
+  }
+}
+/* text, name and step list follow the "who signs" choice */
+function applyLlMode(setName) {
+  if (!$('h_landlord')) return;
+  rebuildSteps();
+  var tx = llTexts('landlord');
+  $('h_landlord').textContent = tx.h; $('sub_landlord').textContent = tx.sub; $('lnml').textContent = tx.lbl; $('lagt').textContent = tx.agree;
+  if (setName) {
+    var nm = onBehalf() ? cfg.cobrokeName : (cfg.landlords[0] || cfg.landlordName || ''), inp = $('lnm');
+    inp.value = nm; S.signs.landlord.name = nm; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 }
 function makePad(p, who) {
   var cv = $(p + 'pad'), ctx = cv.getContext('2d'), drawing = false, last = null, inked = false, mode = 'draw';
@@ -725,26 +797,32 @@ function typedCanvas(text) {
 
 /* ---------- navigation ---------- */
 function unticked() { var n = 0; ROOMS.forEach(function (r) { n += r.rows.length - roomCount(r); }); return n; }
+function stepKey() { return STEPS[stepIdx] && STEPS[stepIdx].k; }
 function gotoStep(i, quiet) {
   stepIdx = Math.max(0, Math.min(STEPS.length - 1, i)); S.step = stepIdx;
-  STEPS.forEach(function (s, k) { $('s_' + s.k).classList.toggle('hidden', k !== stepIdx); });
+  STEPS.forEach(function (st, k) { $('s_' + st.k).classList.toggle('hidden', k !== stepIdx); });
+  if (STEPS.length < 6) $('s_landlord2').classList.add('hidden');
   $('stepNo').textContent = 'Step ' + (stepIdx + 1) + ' of ' + STEPS.length;
   $('stepName').textContent = STEPS[stepIdx].n;
   $('stepBar').style.width = ((stepIdx + 1) / STEPS.length * 100) + '%';
   $('back').classList.toggle('hidden', stepIdx === 0);
-  if (STEPS[stepIdx].k === 'form') renderFlags();
-  $('next').textContent = stepIdx === 3 ? 'Next: landlord or rep' : stepIdx === 4 ? 'Sign and save' : 'Next';
+  if (stepKey() === 'form') renderFlags();
+  var last = stepIdx === STEPS.length - 1;
+  $('next').textContent = last ? 'Sign and save' : stepIdx >= 3 ? 'Next: ' + STEPS[stepIdx + 1].n.replace(/ signs$/, '').toLowerCase() : 'Next';
   $('head').classList.toggle('compact', stepIdx > 2);
   $('stepErr').textContent = ''; $('next').removeAttribute('data-w');
-  if (stepIdx === 3) pads.tenant.size();
-  if (stepIdx === 4) { pads.landlord.size(); fillFinalSummary(); }
+  var k = stepKey();
+  if (pads[k]) pads[k].size();
+  if (k === 'landlord' || k === 'landlord2') fillFinalSummary();
   if (!quiet) { window.scrollTo(0, 0); changed(); }
 }
 function fillFinalSummary() {
   var n = S.form.defects.filter(function (d) { return d.d.trim(); }).length;
-  $('finalSum').innerHTML = '<div><span>Tenant</span><span>' + esc(S.signs.tenant.name) + ' (signed)</span></div><div><span>Condition</span><span>' + (S.form.sat === 'yes' ? 'Satisfied' : 'Not satisfied, ' + n + ' defect' + (n === 1 ? '' : 's')) + '</span></div>';
+  var h = '<div><span>Tenant</span><span>' + esc(S.signs.tenant.name) + ' (signed)</span></div><div><span>Condition</span><span>' + (S.form.sat === 'yes' ? 'Satisfied' : 'Not satisfied, ' + n + ' defect' + (n === 1 ? '' : 's')) + '</span></div>';
+  if (STEPS.length > 5 && stepKey() === 'landlord2') h += '<div><span>Landlord 1</span><span>' + esc(S.signs.landlord.name) + ' (signed)</span></div>';
+  ['fs_l', 'fs_m'].forEach(function (id) { if ($(id)) $(id).innerHTML = h; });
 }
-function bad(msg, who) { var p = who.charAt(0); $(p + 'err').textContent = msg; try { $(p + 'err').scrollIntoView({ block: 'center', behavior: 'smooth' }); $(p + (msg.indexOf('name') > -1 ? 'nm' : 'pad')).focus({ preventScroll: true }); } catch (e) { /* ignore */ } return false; }
+function bad(msg, who) { var p = PFX[who]; $(p + 'err').textContent = msg; try { $(p + 'err').scrollIntoView({ block: 'center', behavior: 'smooth' }); $(p + (msg.indexOf('name') > -1 ? 'nm' : 'pad')).focus({ preventScroll: true }); } catch (e) { /* ignore */ } return false; }
 function fail(msg, sel) { $('stepErr').textContent = msg; var el = sel && document.querySelector(sel); if (el) { try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ } } return false; }
 function validate(i) {
   if (i === 1) { return true; }
@@ -753,8 +831,8 @@ function validate(i) {
     if (!S.form.keys) return fail('Confirm the keys, then continue.', '#keys');
     if (S.form.sat === 'no' && !S.form.defects.some(function (d) { return d.d.trim(); })) return fail('List at least one defect, or choose satisfied.', '#defs input[data-k=d]');
   }
-  if (i === 3 || i === 4) {
-    var who = i === 3 ? 'tenant' : 'landlord', pd = pads[who];
+  if (i >= 3) {
+    var who = STEPS[i].k, pd = pads[who];
     if (!pd.name()) return bad('Please enter the name.', who);
     if (!pd.has()) return bad('Please add a signature.', who);
     if (!pd.agreed()) return bad('Please tick the agreement.', who);
@@ -772,8 +850,9 @@ $('next').addEventListener('click', function () {
     $('next').removeAttribute('data-w');
   }
   if (!validate(stepIdx)) return;
-  if (stepIdx === 3) { if (!prep('tenant')) { return bad('Please add a clearer signature.', 'tenant'); } S.signs.tenant.at = new Date().toISOString(); }
-  if (stepIdx === 4) { return finish(); }
+  var sk = stepKey();
+  if (sk === 'tenant' || (sk === 'landlord' && stepIdx < STEPS.length - 1)) { if (!prep(sk)) { return bad('Please add a clearer signature.', sk); } S.signs[sk].at = new Date().toISOString(); }
+  if (stepIdx === STEPS.length - 1) { return finish(); }
   gotoStep(stepIdx + 1);
 });
 
@@ -805,6 +884,13 @@ function Pdf(prefix) {
 }
 function sigDt(who) { return S.signs[who].at ? fmtSGT(S.signs[who].at) : ''; }
 
+/* landlord-side signers on the PDFs: one landlord, two landlords (a page each), or the co-broke agent for them */
+function llSigners() { return signKeys(); }
+function sigName(who) { return S.signs[who].name + (who === 'landlord' && onBehalf() ? ' (co-broke agent)' : ''); }
+function sigLabel(who, noun) {
+  var two = llSigners().length > 1;
+  return two ? (who === 'landlord' ? 'Landlord 1' : 'Landlord 2') + '’s ' + noun : 'Landlord’s / Rep’s ' + noun;
+}
 function buildPcr() {
   var w = Pdf((cfg.prefName || 'Handover') + ' PCR'), d = w.doc, P = w.P, A = w.A, TITLE = 'PROPERTY CONDITION REPORT', pages = 1;
   function head() {
@@ -872,16 +958,20 @@ function buildPcr() {
     w.black(); w.font('DVC', 'normal', 9.7);
     [[sl, 0], [nl, 12.4], ['Date / Time', 24.8]].forEach(function (r) { w.text(r[0], 92, base + r[1]); w.text(':', 236, base + r[1]); w.line(272, base + r[1] + 2.4, 452, .8); });
     w.img(S.signs[who].png, 276, base + 2.4 - 36, 150, 35);
-    w.ink(); w.font('LIB', 'normal', 8); w.text(S.signs[who].name, 277, base + 12.4 + .9); w.text(sigDt(who), 277, base + 24.8 + .9); w.black();
+    w.ink(); w.font('LIB', 'normal', 8); w.text(sigName(who), 277, base + 12.4 + .9); w.text(sigDt(who), 277, base + 24.8 + .9); w.black();
   }
+  var sg = llSigners();
+  if (ab + 47.7 + 72.5 * sg.length + 30 > 768) { newPage(); ab = P.y + 14; w.black(); w.font('DVC', 'bold', 11); w.text('I / We agree with the above evaluation of the premises upon hand-over:', 92, ab); }
   var tb = ab + 47.7; sigBlock('tenant', 'Tenant / Occupant’s signature', 'Tenant / Occupant’s name', tb);
-  sigBlock('landlord', 'Landlord’s / Rep’s signature', 'Landlord’s / Rep’s name', tb + 24.8 + 47.7);
+  sg.forEach(function (who, k) { sigBlock(who, sigLabel(who, 'signature'), sigLabel(who, 'name'), tb + (24.8 + 47.7) * (k + 1)); });
   /* footer on every page: page count and the initials box */
   for (var i = 1; i <= pages; i++) {
     d.setPage(i); w.black(); w.font('DVC', 'normal', 8.8); w.text('Page ' + i + ' of ' + pages, 50, 781);
     d.setDrawColor(0); d.setLineWidth(.6); d.rect(350, 777, 94, 28); d.rect(444, 777, 101, 28); d.line(350, 789, 545, 789);
     w.font('DVC', 'bold', 9.2); w.text('Landlord / Rep', 397, 786, { align: 'center' }); w.text('Tenant / Occupier', 494.5, 786, { align: 'center' });
-    w.img(S.signs.landlord.png, 354, 790, 86, 14); w.img(S.signs.tenant.png, 449, 790, 91, 14);
+    if (sg.length > 1) { d.line(397, 789, 397, 805); w.img(S.signs.landlord.png, 351, 790, 44, 14); w.img(S.signs.landlord2.png, 399, 790, 44, 14); }
+    else w.img(S.signs.landlord.png, 354, 790, 86, 14);
+    w.img(S.signs.tenant.png, 449, 790, 91, 14);
   }
   return d;
 }
@@ -891,7 +981,11 @@ function buildHandover() {
   d.addImage(A.logoHov, 'JPEG', 438.5, 22.5, 134, 33.7);
   w.font('LIB', 'bold', 18); w.text(T, 287.2, 74, { align: 'center' });
   w.font('LIB', 'normal', 10.5); w.text('PROPERTY:', X, 112.2);
-  function val(t, y) { w.font('LIB', 'normal', 12); w.text(t, 144, y); w.under(t, 144, y, .7); w.font('LIB', 'normal', 10.5); }
+  function val(t, y) {
+    var fs = 12; w.font('LIB', 'normal', fs);
+    while (fs > 8.5 && w.width(t) > 392) { fs -= .5; w.font('LIB', 'normal', fs); }
+    w.text(t, 144, y); w.under(t, 144, y, .7); w.font('LIB', 'normal', 10.5);
+  }
   val(cfg.address, 112.2);
   w.text('This serves to confirm that the handover of the above said premises and its keys', X, 159.2);
   w.text('from the Landlord,', X, 174.5); val(cfg.landlordName, 174.5);
@@ -916,11 +1010,29 @@ function buildHandover() {
   });
   w.font('LIB', 'normal', 10.5); w.black();
   w.text('The Landlord agrees to rectify the above by the dates shown.', X, 593.2);
-  w.line(X, 654, 213.4, .7); w.line(324, 654, 464.6, .7);
-  w.img(S.signs.tenant.png, 54, 614, 150, 38); w.img(S.signs.landlord.png, 328, 614, 130, 38);
+  w.line(X, 654, 213.4, .7);
+  w.img(S.signs.tenant.png, 54, 614, 150, 38);
   w.text('Signature of Tenant/ Occupier', X, 666); w.text('or Tenant’s Representative', X, 678.6);
-  w.text('Signature of Landlord/ or', 324, 666); w.text('Landlord’s Representative', 324, 678.6);
-  w.ink(); w.font('LIB', 'normal', 8); w.text(S.signs.tenant.name + (sigDt('tenant') ? '   ' + sigDt('tenant') : ''), X, 690); w.text(S.signs.landlord.name + (sigDt('landlord') ? '   ' + sigDt('landlord') : ''), 324, 690); w.black();
+  w.ink(); w.font('LIB', 'normal', 8); w.text(S.signs.tenant.name + (sigDt('tenant') ? '   ' + sigDt('tenant') : ''), X, 690); w.black();
+  w.font('LIB', 'normal', 10.5);
+  var lsg = llSigners();
+  if (lsg.length > 1) {
+    /* two landlords: one signature line each, side by side in the landlord column */
+    [[lsg[0], 324, 'Landlord 1'], [lsg[1], 438, 'Landlord 2']].forEach(function (c) {
+      w.line(c[1], 654, c[1] + 99, .7); w.img(S.signs[c[0]].png, c[1] + 2, 614, 96, 38);
+      w.font('LIB', 'normal', 9.5); w.text('Signature of ' + c[2], c[1], 666); w.text('or Representative', c[1], 678.6);
+      w.ink(); var nfs = 7.5; w.font('LIB', 'normal', nfs);
+      while (nfs > 6.5 && w.width(S.signs[c[0]].name) > 100) { nfs -= .5; w.font('LIB', 'normal', nfs); }
+      var nl = w.wrap(S.signs[c[0]].name, 100).slice(0, 2);
+      nl.forEach(function (ln, i) { w.text(ln, c[1], 689 + i * 8); });
+      if (sigDt(c[0]) && nl.length === 1) { w.font('LIB', 'normal', 6.8); w.text(sigDt(c[0]), c[1], 697.4); }
+      w.black(); w.font('LIB', 'normal', 10.5);
+    });
+  } else {
+    w.line(324, 654, 464.6, .7); w.img(S.signs.landlord.png, 328, 614, 130, 38);
+    w.text('Signature of Landlord/ or', 324, 666); w.text('Landlord’s Representative', 324, 678.6);
+    w.ink(); w.font('LIB', 'normal', 8); w.text(sigName('landlord') + (sigDt('landlord') ? '   ' + sigDt('landlord') : ''), 324, 690); w.black();
+  }
   w.font('LIB', 'bold', 10); w.text('Please fax this form to the Destination Consultant within 12 hours of the handover, then send the original', X, 713.8); w.text('within 5 days.', X, 728.2);
   w.font('LIB', 'normal', 10.5); w.text('* Delete as appropriate', X, 750.7);
   w.line(40.5, 780, 536.6, .7);
@@ -936,31 +1048,104 @@ function prep(who) {
   if (!png) return false;
   S.signs[who].png = png; S.signs[who].name = pads[who].name(); return true;
 }
-$('s_landlord').addEventListener('click', function (e) {
-  if (!e.target.closest('#preview')) return;
-  var err = $('lerr'); err.textContent = '';
-  if (!S.signs.tenant.png && !prep('tenant')) { /* tenant pad is hidden; prep may fail, preview without it */ }
-  if (pads.landlord.has()) prep('landlord');
-  S.signs.landlord.at = S.signs.landlord.at || new Date().toISOString();
+/* inline preview: both PDFs, every page, right on the signature page (pdf.js is only loaded when someone opens it) */
+var PV = { lib: null, docs: null, tab: {} };
+function loadScript(src) { return new Promise(function (res, rej) { var el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = function () { rej(new Error('script')); }; document.head.appendChild(el); }); }
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  return PV.lib || (PV.lib = loadScript('vendor/pdf.min.js').then(function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; }).catch(function (e) { PV.lib = null; throw e; }));
+}
+function pvHtml(p) {
+  return '<div class="pv"><button type="button" class="btn ghost" id="' + p + 'pvbtn" aria-expanded="false" aria-controls="' + p + 'pvpanel" style="min-height:46px;padding:9px 16px;font-size:14px">Preview both PDFs</button>' +
+    '<div class="pvpanel hidden" id="' + p + 'pvpanel"><div class="tabs" role="tablist" aria-label="Document to preview"><button type="button" role="tab" id="' + p + 'pvtPcr" aria-selected="true">PCR</button><button type="button" role="tab" id="' + p + 'pvtHov" aria-selected="false">Handover Form</button></div>' +
+    '<div class="pvmeta"><span class="st" id="' + p + 'pvst" role="status" aria-live="polite"></span><a class="link" id="' + p + 'pvopen" href="#" target="_blank" rel="noopener">Open full screen</a><button type="button" class="link" id="' + p + 'pvref">Refresh</button></div>' +
+    '<div class="pvpages" id="' + p + 'pvpages" tabindex="0" aria-label="Document preview"></div></div></div>';
+}
+function pvBuild() {
+  ['tenant', 'landlord', 'landlord2'].forEach(function (who) { if (pads[who] && pads[who].has()) prep(who); });
+  var keep = {}, nowIso = new Date().toISOString(); ['tenant', 'landlord', 'landlord2'].forEach(function (k) { keep[k] = S.signs[k].at; S.signs[k].at = keep[k] || nowIso; });
   try {
-    [buildPcr(), buildHandover()].forEach(function (doc, i) { var url = doc.output('bloburl'); var a = window.open(url, '_blank'); if (!a && i === 0) { err.textContent = 'Your browser blocked the preview. Allow pop-ups for this page and try again.'; } });
-  } catch (x) { err.textContent = 'Could not build the preview.'; }
-  S.signs.landlord.at = '';
-});
+    var dP = buildPcr(), dH = buildHandover();
+    PV.docs = { pcr: dP.output('arraybuffer'), hov: dH.output('arraybuffer'), pcrUrl: dP.output('bloburl'), hovUrl: dH.output('bloburl') };
+  } finally { ['tenant', 'landlord', 'landlord2'].forEach(function (k) { S.signs[k].at = keep[k] || ''; }); }
+}
+function pvRender(p) {
+  var box = $(p + 'pvpages'), st = $(p + 'pvst'), tab = PV.tab[p] || 'pcr';
+  box.innerHTML = ''; st.textContent = 'Preparing the preview…';
+  $(p + 'pvopen').setAttribute('href', tab === 'pcr' ? PV.docs.pcrUrl : PV.docs.hovUrl);
+  return loadPdfJs().then(function () {
+    return window.pdfjsLib.getDocument({ data: new Uint8Array(PV.docs[tab].slice(0)), disableFontFace: true }).promise;
+  }).then(function (pdf) {
+    var n = pdf.numPages, chain = Promise.resolve(), w = Math.max(240, box.clientWidth - 16), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    Array.apply(null, Array(n)).forEach(function (_, k) {
+      chain = chain.then(function () { return pdf.getPage(k + 1); }).then(function (page) {
+        var sc = w / page.getViewport({ scale: 1 }).width, vp = page.getViewport({ scale: sc * dpr }), cv = document.createElement('canvas');
+        cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height); cv.style.width = w + 'px'; cv.className = 'pvpage'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', (tab === 'pcr' ? 'PCR' : 'Handover Form') + ' page ' + (k + 1) + ' of ' + n);
+        box.appendChild(cv); st.textContent = 'Page ' + (k + 1) + ' of ' + n + '…';
+        return page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      });
+    });
+    return chain.then(function () { st.textContent = (tab === 'pcr' ? 'PCR' : 'Handover Form') + ' · ' + n + (n === 1 ? ' page' : ' pages') + ', scroll to read'; });
+  }).catch(function () { st.textContent = 'Could not show the preview here. Use Open full screen.'; });
+}
+function pvInit(p) {
+  var btn = $(p + 'pvbtn'); PV.tab[p] = 'pcr';
+  function refresh() { try { pvBuild(); } catch (x) { $(p + 'pvst').textContent = 'Could not build the preview.'; return Promise.resolve(); } return pvRender(p); }
+  btn.addEventListener('click', function () {
+    var open = $(p + 'pvpanel').classList.contains('hidden');
+    $(p + 'pvpanel').classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Hide preview' : 'Preview both PDFs';
+    if (open) { $(p + 'pvpanel').classList.remove('hidden'); refresh(); }
+  });
+  $(p + 'pvref').addEventListener('click', refresh);
+  [['pvtPcr', 'pcr'], ['pvtHov', 'hov']].forEach(function (x) {
+    $(p + x[0]).addEventListener('click', function () {
+      PV.tab[p] = x[1]; $(p + 'pvtPcr').setAttribute('aria-selected', String(x[1] === 'pcr')); $(p + 'pvtHov').setAttribute('aria-selected', String(x[1] === 'hov'));
+      if (PV.docs) pvRender(p); else refresh();
+    });
+  });
+}
 
+/* share the signed PDFs from the phone: the share sheet offers AirDrop, WhatsApp, Mail and so on */
+function shareUi(files) {
+  if (!files || !files.length) return;
+  var urls = files.map(function (f) { return URL.createObjectURL(f); });
+  var canFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files: files }));
+  var h = '<div class="share">';
+  if (canFiles) h += '<button type="button" class="btn" id="shAll">Share both PDFs&hellip;</button><div class="row2"><button type="button" class="btn ghost" id="shPcr">Share PCR</button><button type="button" class="btn ghost" id="shHov">Share Handover Form</button></div><p class="hint">Opens your phone&rsquo;s share sheet: AirDrop, WhatsApp, Mail and more.</p>';
+  h += '<div class="row2"><a class="btn ghost" style="text-decoration:none;display:grid;place-items:center" href="' + urls[0] + '" target="_blank" rel="noopener">Open PCR</a><a class="btn ghost" style="text-decoration:none;display:grid;place-items:center" href="' + urls[1] + '" target="_blank" rel="noopener">Open Handover Form</a></div>';
+  if (!canFiles) h += '<p class="hint">Your browser cannot open the share sheet. Open each PDF, then save or send it from there.</p>';
+  h += '<div class="err" id="shErr" role="alert" style="text-align:center"></div></div>';
+  $('message').insertAdjacentHTML('beforeend', h);
+  function go(list, title) {
+    $('shErr').textContent = '';
+    navigator.share({ files: list, title: title }).catch(function (e) { if (e && e.name !== 'AbortError') $('shErr').textContent = 'Sharing did not work. Use Open PCR or Open Handover Form instead.'; });
+  }
+  if (canFiles) {
+    $('shAll').addEventListener('click', function () { go(files, 'Handover documents'); });
+    $('shPcr').addEventListener('click', function () { go([files[0]], 'PCR'); });
+    $('shHov').addEventListener('click', function () { go([files[1]], 'Handover Form'); });
+  }
+}
 function finish() {
-  var btn = $('next'), err = $('lerr'); err.textContent = '';
+  var btn = $('next'), lastK = STEPS[STEPS.length - 1].k, err = $(PFX[lastK] + 'err'); err.textContent = '';
   var go = function () {
     if (!S.signs.tenant.png) { gotoStep(3); $('terr').textContent = 'Please sign again.'; return; }
-    if (!prep('landlord')) { err.textContent = 'Please add a clearer signature.'; return; }
-    S.signs.landlord.at = new Date().toISOString();
+    if (!prep(lastK)) { err.textContent = 'Please add a clearer signature.'; return; }
+    var nowIso = new Date().toISOString(); S.signs[lastK].at = nowIso;
+    var need = signKeys(), miss = need.filter(function (k) { return !S.signs[k].png; });
+    if (miss.length) { gotoStep(STEPS.map(function (x) { return x.k; }).indexOf(miss[0])); $(PFX[miss[0]] + 'err').textContent = 'Please sign again.'; return; }
+    need.forEach(function (k) { if (!S.signs[k].at) S.signs[k].at = nowIso; });
     btn.disabled = true; btn.textContent = 'Saving…'; $('back').disabled = true;
-    var pcr, hov;
-    try { pcr = b64(buildPcr()); hov = b64(buildHandover()); } catch (e) { err.textContent = 'Could not build the PDFs. Please try again.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false; return; }
+    var pcr, hov, files = [];
+    try {
+      var dP = buildPcr(), dH = buildHandover(); pcr = b64(dP); hov = b64(dH);
+      var nm = (cfg.prefName || 'Handover');
+      try { files = [new File([dP.output('blob')], nm + ' PCR.pdf', { type: 'application/pdf' }), new File([dH.output('blob')], nm + ' Handover Form.pdf', { type: 'application/pdf' })]; } catch (fe) { files = []; }
+    } catch (e) { err.textContent = 'Could not build the PDFs. Please try again.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false; return; }
     var ans = { rooms: S.rooms, sum: S.sum, form: { sat: S.form.sat, keys: S.form.keys, defects: S.form.defects }, satisfied: S.form.sat };
-    post({ action: 'submit', answers: ans, tenantSignName: S.signs.tenant.name, landlordSignName: S.signs.landlord.name, signedAt: S.signs.landlord.at, pcrPdf: pcr, handoverPdf: hov }, 120000).then(function (d) {
+    post({ action: 'submit', answers: ans, tenantSignName: S.signs.tenant.name, landlordSignName: signKeys().map(sigName).join(' & '), signedAt: S.signs[lastK].at, pcrPdf: pcr, handoverPdf: hov }, 120000).then(function (d) {
       dirty = false; clearTimeout(saveTimer);
-      if (d && d.ok && d.state === 'complete') { return message('ok', 'Signed and saved', 'The PCR and the Handover Form are signed and saved. You can close this page.'); }
+      if (d && d.ok && d.state === 'complete') { message('ok', 'Signed and saved', 'The PCR and the Handover Form are signed and saved. You can share your copies below, then close this page.'); return shareUi(files); }
       if (d && d.state === 'complete') { return message('ok', 'Already signed and saved', 'This handover has already been signed. Thank you.'); }
       if (d && d.locked) { return message('warn', 'Link locked', 'Too many wrong PINs. Please ask for a new link.'); }
       if (d && d.pinRequired) { pin = ''; return askPin('Your PIN was not accepted. Enter it again.'); }
@@ -968,7 +1153,7 @@ function finish() {
       err.textContent = (d && d.error) || 'Something went wrong. Please try again.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false;
     }).catch(function () { err.textContent = 'Network problem. Please try again. If it was saved, you will be told so.'; btn.disabled = false; btn.textContent = 'Sign and save'; $('back').disabled = false; });
   };
-  if (pads.landlord.mode() === 'type' && document.fonts && document.fonts.load) { document.fonts.load('600 120px Caveat').then(go, go); } else { go(); }
+  if (pads[lastK].mode() === 'type' && document.fonts && document.fonts.load) { document.fonts.load('600 120px Caveat').then(go, go); } else { go(); }
 }
 load();
 window.__ho = { buildPcr: buildPcr, buildHandover: buildHandover, state: function () { return S; }, rooms: function () { return ROOMS; } };
