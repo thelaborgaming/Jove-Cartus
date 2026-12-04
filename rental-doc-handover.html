@@ -404,7 +404,7 @@ $('rooms').addEventListener('click', function (e) {
     S.rooms[key] = { rows: {}, oth: '', othd: '' }; refreshRoom(key); changed();
   }
   else if (act === 'note') {
-    var rk = t.getAttribute('data-row'), box = t.parentNode.querySelector('.nt'), open = box.classList.contains('hidden');
+    var rk = t.getAttribute('data-row'), rowEl = t.closest('.rrow'), box = rowEl && rowEl.querySelector('.nt'); if (!box) return; var open = box.classList.contains('hidden');
     box.classList.toggle('hidden', !open); t.setAttribute('aria-expanded', String(open)); if (open) box.focus();
   }
 });
