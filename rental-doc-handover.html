@@ -92,7 +92,7 @@ input[type=text]:focus,input[type=date]:focus,textarea:focus{outline:2px solid v
 .rrow .rl .nb{padding:6px 2px;min-height:36px}
 .nb{font:inherit;font-size:13px;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;min-height:36px;touch-action:manipulation;white-space:nowrap}
 .nt{margin-top:8px}
-.rtools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.rtools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:12px 0 2px}
 .oth{display:grid;gap:8px;padding-top:12px}
 
 /* defects */
@@ -456,9 +456,9 @@ function roomHtml(r) {
     prev = row[2];
   });
   if (!r.noOth) rows += '<div class="oth"><div><label class="f">Others</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="oth" value="' + esc(st.oth) + '" placeholder="e.g. curtain rails…" list="dl-oth" name="oth-' + r.key + '" autocomplete="off"></div><div><label class="f">Describe</label><input type="text" maxlength="160" data-room="' + r.key + '" data-oth="othd" value="' + esc(st.othd) + '" list="dl-othd" name="othd-' + r.key + '" autocomplete="off" placeholder="e.g. a few scratches…"></div></div>';
-  rows += '<div class="rtools"><button type="button" class="btn" data-act="allgood" data-room="' + r.key + '" style="min-height:44px;padding:9px 16px;font-size:14px">All good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
+  var tools = '<div class="rtools"><button type="button" class="btn" data-act="allgood" data-room="' + r.key + '" style="min-height:44px;padding:9px 16px;font-size:14px">All good</button><button type="button" class="link" data-act="clear" data-room="' + r.key + '">Clear this area</button></div>';
   var n = roomCount(r), tot = r.rows.length;
-  return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + (roomFlags(r) ? ' flagged' : '') + '" id="room-' + r.key + '"><h3 class="rhh"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + metaHtml(r) + '</span></button></h3><div class="rb">' + rows + '</div></div>';
+  return '<div class="room' + (S.open[r.key] ? ' open' : '') + (n === tot ? ' complete' : '') + (roomFlags(r) ? ' flagged' : '') + '" id="room-' + r.key + '"><h3 class="rhh"><button type="button" class="rh" aria-expanded="' + (S.open[r.key] ? 'true' : 'false') + '" data-act="toggle" data-room="' + r.key + '"><span class="chev" aria-hidden="true">&#9656;</span><span>' + esc(titleCase(r.title)) + '</span><span class="meta" data-meta="' + r.key + '">' + metaHtml(r) + '</span></button></h3><div class="rb">' + tools + rows + '</div></div>';
 }
 function renderRooms() {
   if (ROOMS.length && !Object.keys(S.open).length) S.open[ROOMS[0].key] = true;
